@@ -40,4 +40,11 @@ Thumbs.db
 infra/profiles/.runtime-provider.env
 
 .gemini/
+.gemini-cli/
+.genkit/
 gha-creds-*.json
+
+# Patch/backup debris
+*.bak
+*.orig
+*.rej
