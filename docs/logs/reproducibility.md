@@ -595,3 +595,16 @@
 - Verification results:
   - Frontend production build completed successfully.
   - Vite emitted non-fatal upstream warnings (`three-mesh-bvh` export notice, chunk-size warning); build exit code remained `0`.
+
+## 2026-02-15 (Git Recovery + Remote Main Sync)
+- Cleaned corrupted AppleDouble pack sidecars from `.git/objects/pack` (`._pack-*`) that were causing `non-monotonic index` failures.
+- Aborted a previously interrupted unrelated-history merge attempt and restored working tree to clean `main`.
+- Re-attempted remote sync and resolved unrelated-history divergence by completing a merge commit that preserved local operational baseline content.
+- Pushed reconciled `main` to new origin repository `https://github.com/ahouse2/2_14_26.git`.
+- Verification commands:
+  - `git status --short --branch`
+  - `git fetch origin main`
+  - `git merge --abort`
+  - `git merge origin/main --allow-unrelated-histories -X ours --no-edit`
+  - `git checkout --ours . && git add -A && git commit`
+  - `git push -u origin main`
