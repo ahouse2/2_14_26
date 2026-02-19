@@ -74,7 +74,8 @@ export function FolderUploadZone({ onFolderStart }: FolderUploadZoneProps) {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Folder selection cancelled.';
       if (!message.toLowerCase().includes('abort')) {
-        setLastError(message);
+        setLastError(`${message}. Falling back to file input picker...`);
+        pickFolder();
       }
     } finally {
       setIsPreparing(false);

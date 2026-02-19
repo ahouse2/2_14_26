@@ -15,6 +15,8 @@ import {
 } from '../services/document_api';
 import { createWorkflowRun } from '@/services/workflow_api';
 import { runGraphAutomation } from '@/services/graph_api';
+import { fetchProviderHealth } from '@/utils/apiClient';
+import { ProviderHealth } from '@/types';
 
 interface UploadedDocument {
   job_id: string;
@@ -77,8 +79,14 @@ const UploadEvidencePage: React.FC = () => {
     status: 'idle' | 'uploading' | 'complete' | 'error';
     totalFiles: number;
     uploadedFiles: number;
+    totalBytes: number;
+    uploadedBytes: number;
+    currentFileBytes?: number;
+    currentFileTotalBytes?: number;
     currentFile?: string;
-  }>({ status: 'idle', totalFiles: 0, uploadedFiles: 0 });
+  }>({ status: 'idle', totalFiles: 0, uploadedFiles: 0, totalBytes: 0, uploadedBytes: 0 });
+  const [providerHealth, setProviderHealth] = useState<Record<string, ProviderHealth>>({});
+  const [healthLoadedAt, setHealthLoadedAt] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const handleUploadSuccess = (response: any) => {
@@ -127,6 +135,8 @@ const UploadEvidencePage: React.FC = () => {
         status: 'uploading',
         totalFiles: files.length,
         uploadedFiles: 0,
+        totalBytes: files.reduce((sum, entry) => sum + entry.file.size, 0),
+        uploadedBytes: 0,
       });
       setMessage({ type: 'success', text: `Folder session started for ${folderName}` });
 
@@ -146,11 +156,19 @@ const UploadEvidencePage: React.FC = () => {
           await uploadFileChunk(fileSession.upload_id, chunkIndex, slice);
           offset += chunkSize;
           chunkIndex += 1;
+          setFolderProgress((prev) => ({
+            ...prev,
+            currentFileBytes: Math.min(offset, file.size),
+            currentFileTotalBytes: file.size,
+          }));
         }
         await completeFileUpload(fileSession.upload_id);
         setFolderProgress((prev) => ({
           ...prev,
           uploadedFiles: prev.uploadedFiles + 1,
+          uploadedBytes: prev.uploadedBytes + file.size,
+          currentFileBytes: file.size,
+          currentFileTotalBytes: file.size,
         }));
       }
 
@@ -274,6 +292,37 @@ const UploadEvidencePage: React.FC = () => {
     return () => clearInterval(interval);
   }, [uploadedDocuments]);
 
+  useEffect(() => {
+    let mounted = true;
+    const pollHealth = async () => {
+      try {
+        const data = await fetchProviderHealth();
+        if (!mounted) return;
+        setProviderHealth(data.providers || {});
+        setHealthLoadedAt(new Date().toLocaleTimeString());
+      } catch (error) {
+        console.warn('Provider health unavailable:', error);
+      }
+    };
+    void pollHealth();
+    const interval = setInterval(() => {
+      void pollHealth();
+    }, 30000);
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+    };
+  }, []);
+
+  const overallProgressPercent = folderProgress.totalBytes
+    ? Math.round((folderProgress.uploadedBytes / folderProgress.totalBytes) * 100)
+    : 0;
+  const currentFileProgressPercent =
+    folderProgress.currentFileTotalBytes && folderProgress.currentFileBytes !== undefined
+      ? Math.round((folderProgress.currentFileBytes / folderProgress.currentFileTotalBytes) * 100)
+      : 0;
+  const llmProvidersOnline = Object.entries(providerHealth).filter(([, value]) => value.status === 'ok');
+
   return (
     <section className="panel-shell upload-page">
       <header>
@@ -295,6 +344,20 @@ const UploadEvidencePage: React.FC = () => {
               <li>1. Set your case ID (or keep <strong>default</strong>).</li>
               <li>2. Use <strong>Upload Folder</strong> for full-case intake (recommended), or <strong>Single File Intake</strong> for one doc.</li>
               <li>3. Once ingestion succeeds, graph automation (seed nodes/edges + Cypher + clustering) runs, then workflow auto-starts.</li>
+            </ul>
+          </div>
+          <div className="status-card">
+            <p>LLM Presence</p>
+            <ul>
+              <li>
+                Providers online: {llmProvidersOnline.length}/{Object.keys(providerHealth).length || 0}
+              </li>
+              {llmProvidersOnline.slice(0, 4).map(([providerId, details]) => (
+                <li key={providerId}>
+                  {providerId}: {details.latency_ms !== null ? `${details.latency_ms}ms` : 'healthy'}
+                </li>
+              ))}
+              <li>Last health check: {healthLoadedAt ?? 'pending'}</li>
             </ul>
           </div>
           <div className="field-group">
@@ -389,10 +452,19 @@ const UploadEvidencePage: React.FC = () => {
             <div className="status-card">
               <p>Folder Upload Status</p>
               <ul>
+                <li>Overall progress: {overallProgressPercent}%</li>
                 <li>
                   Files uploaded: {folderProgress.uploadedFiles}/{folderProgress.totalFiles}
                 </li>
+                {folderProgress.totalBytes > 0 && (
+                  <li>
+                    Bytes transferred: {folderProgress.uploadedBytes.toLocaleString()}/{folderProgress.totalBytes.toLocaleString()}
+                  </li>
+                )}
                 {folderProgress.currentFile && <li>Current file: {folderProgress.currentFile}</li>}
+                {folderProgress.currentFile && folderProgress.currentFileTotalBytes && (
+                  <li>Current file progress: {currentFileProgressPercent}%</li>
+                )}
                 {folderProgress.status === 'complete' && <li>Upload complete. Ingestion started.</li>}
                 {folderProgress.status === 'error' && <li>Upload encountered an error.</li>}
                 {graphAutomationState === 'running' && <li>Running graph automation (Cypher + clustering)...</li>}
@@ -402,6 +474,22 @@ const UploadEvidencePage: React.FC = () => {
                 {autoWorkflowState === 'started' && autoWorkflowRunId && <li>Workflow auto-run started: {autoWorkflowRunId}</li>}
                 {autoWorkflowState === 'error' && <li>Workflow auto-run failed. Continue from Workflow Flight Deck.</li>}
               </ul>
+              <div className="upload-progress-bars">
+                <div className="upload-progress-row">
+                  <span>Overall</span>
+                  <div className="upload-progress-track">
+                    <div className="upload-progress-fill" style={{ width: `${overallProgressPercent}%` }} />
+                  </div>
+                </div>
+                {folderProgress.currentFile && (
+                  <div className="upload-progress-row">
+                    <span>Current file</span>
+                    <div className="upload-progress-track">
+                      <div className="upload-progress-fill" style={{ width: `${currentFileProgressPercent}%` }} />
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </aside>

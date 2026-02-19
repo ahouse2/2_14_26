@@ -45,7 +45,7 @@ const DocumentUploadZone: React.FC<DocumentUploadZoneProps> = ({
     });
     const firstPath = entries[0]?.relativePath || '';
     const folderName = firstPath.includes('/') ? firstPath.split('/')[0] : 'Selected Folder';
-    setLocalHint(`Queued ${entries.length} file(s) from ${folderName}. Routing to Folder Intake…`);
+    setLocalHint(`Queued ${entries.length} file(s) from ${folderName}. Routing to Folder Intake...`);
     await onFolderDetected?.(folderName, docType, entries);
     event.target.value = '';
   };
@@ -69,7 +69,7 @@ const DocumentUploadZone: React.FC<DocumentUploadZoneProps> = ({
         });
         const firstPath = folderEntries[0]?.relativePath || '';
         const folderName = firstPath.includes('/') ? firstPath.split('/')[0] : 'Dropped Folder';
-        setLocalHint('Detected folder/multi-file drop. Routing to Folder Intake automatically…');
+        setLocalHint('Detected folder/multi-file drop. Routing to Folder Intake automatically...');
         await onFolderDetected?.(folderName, docType, folderEntries);
         return;
       }
