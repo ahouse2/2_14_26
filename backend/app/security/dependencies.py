@@ -17,6 +17,26 @@ from .oauth import OAuthValidator, TokenClaims
 LOGGER = logging.getLogger("backend.security.dependencies")
 
 
+def _auth_enforced() -> bool:
+    return bool(get_settings().security_enforce_auth)
+
+
+def _build_insecure_dev_principal(required_scopes: Iterable[str], allowed_roles: Iterable[str]) -> Principal:
+    role_set = set(allowed_roles) or {"PlatformEngineer"}
+    scope_set = set(required_scopes) or {"*"}
+    return Principal(
+        client_id="local-dev-client",
+        subject="local-dev-user",
+        tenant_id="local-dev",
+        roles=role_set,
+        token_roles=role_set,
+        certificate_roles=role_set,
+        scopes=scope_set,
+        case_admin=True,
+        attributes={"auth_mode": "insecure-dev"},
+    )
+
+
 def create_mtls_config() -> MTLSConfig:
     settings = get_settings()
     if not settings.security_mtls_ca_path or not settings.security_mtls_registry_path:
@@ -247,6 +267,10 @@ def _dependency(
     allowed_roles: Iterable[str],
 ):
     async def wrapper(request: Request) -> Principal:
+        if not _auth_enforced():
+            principal = _build_insecure_dev_principal(required_scopes, allowed_roles)
+            request.state.principal = principal
+            return principal
         return _authorize(
             request,
             resource_name=resource_name,

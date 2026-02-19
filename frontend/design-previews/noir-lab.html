@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Noir Lab</title>
+  <style>
+    :root {
+      --bg-0: #060606;
+      --bg-1: #0c0d10;
+      --ink-0: #f2f3f5;
+      --ink-1: #a8afbb;
+      --edge: rgba(255,255,255,.12);
+      --fog: rgba(255,255,255,.03);
+      --accent: #b8c4d9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink-0);
+      font-family: "Avenir Next", "Segoe UI", sans-serif;
+      min-height: 100vh;
+      overflow: hidden;
+      background:
+        radial-gradient(900px 420px at 15% 20%, rgba(255,255,255,.06), transparent 58%),
+        radial-gradient(700px 500px at 80% 75%, rgba(200,210,226,.08), transparent 60%),
+        linear-gradient(120deg, var(--bg-0), var(--bg-1));
+    }
+    .circuit {
+      position: fixed;
+      inset: -10%;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 58px, rgba(255,255,255,.04) 58px 60px),
+        repeating-linear-gradient(0deg, transparent 0 58px, rgba(255,255,255,.03) 58px 60px);
+      filter: blur(.3px);
+      opacity: .35;
+      animation: pulse 9s ease-in-out infinite;
+    }
+    .fog {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 40% 15%, var(--fog), transparent 42%), radial-gradient(circle at 78% 82%, var(--fog), transparent 45%);
+      animation: breathe 14s ease-in-out infinite;
+    }
+    .frame {
+      width: min(1180px, 92vw);
+      margin: 52px auto;
+      border: 1px solid var(--edge);
+      border-radius: 22px;
+      background: linear-gradient(160deg, rgba(17,19,25,.56), rgba(9,10,14,.82));
+      box-shadow: 0 28px 80px rgba(0,0,0,.65);
+      padding: 30px;
+      position: relative;
+      z-index: 2;
+    }
+    .tag { letter-spacing: .24em; text-transform: uppercase; font-size: 12px; color: var(--accent); }
+    h1 { font-size: 44px; margin: 8px 0; font-weight: 600; }
+    p { margin: 0; color: var(--ink-1); max-width: 760px; }
+    .stack { margin-top: 24px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+    .panel {
+      min-height: 320px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.1);
+      background: linear-gradient(180deg, rgba(14,16,22,.58), rgba(8,10,14,.86));
+      padding: 18px;
+      position: relative;
+    }
+    .panel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      box-shadow: inset 0 0 60px rgba(255,255,255,.03);
+      pointer-events: none;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: .3; }
+      50% { opacity: .45; }
+    }
+    @keyframes breathe {
+      0%,100% { transform: scale(1); opacity: .6; }
+      50% { transform: scale(1.04); opacity: .8; }
+    }
+  </style>
+</head>
+<body>
+  <div class="circuit"></div>
+  <div class="fog"></div>
+  <main class="frame">
+    <div class="tag">Option 2 / Noir Lab</div>
+    <h1>Consolidated Legal Command Hub</h1>
+    <p>Soft fog, ghosted circuitry, and clean monochrome hierarchy for a high-trust litigation operations center.</p>
+    <section class="stack">
+      <article class="panel"><h3>War Room Orchestration</h3></article>
+      <article class="panel"><h3>Graph Cinematic Layer</h3></article>
+    </section>
+  </main>
+</body>
+</html>

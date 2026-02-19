@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Obsidian Grid</title>
+  <style>
+    :root {
+      --bg-0: #050506;
+      --bg-1: #0a0a0c;
+      --bg-2: #111217;
+      --ink-0: #e9ecef;
+      --ink-1: #a0a7b3;
+      --accent: #6fd6ff;
+      --line: rgba(255,255,255,.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink-0);
+      font-family: "Segoe UI", "SF Pro Text", -apple-system, sans-serif;
+      background:
+        radial-gradient(1200px 700px at 70% -10%, rgba(111,214,255,.12), transparent 60%),
+        linear-gradient(140deg, var(--bg-0) 0%, var(--bg-1) 48%, var(--bg-2) 100%);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    .grid,
+    .scan {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+    .grid {
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(circle at 55% 40%, black 35%, transparent 82%);
+      opacity: .7;
+      animation: drift 20s linear infinite;
+    }
+    .scan {
+      background: linear-gradient(to bottom, transparent, rgba(255,255,255,.05), transparent);
+      height: 200%;
+      transform: translateY(-100%);
+      animation: scan 7s linear infinite;
+      mix-blend-mode: screen;
+      opacity: .2;
+    }
+    .shell {
+      width: min(1200px, 92vw);
+      margin: 48px auto;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(16,18,24,.65), rgba(10,12,16,.82));
+      backdrop-filter: blur(8px);
+      box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.02);
+      padding: 32px;
+      position: relative;
+      z-index: 2;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 24px;
+    }
+    .kicker {
+      color: var(--accent);
+      letter-spacing: .2em;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+    h1 { margin: 6px 0 0; font-size: 46px; line-height: 1.05; }
+    .sub { color: var(--ink-1); max-width: 640px; }
+    .row { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-top: 24px; }
+    .card {
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: 16px;
+      background: linear-gradient(160deg, rgba(18,20,27,.68), rgba(10,12,18,.85));
+      min-height: 170px;
+      padding: 18px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.02), 0 12px 28px rgba(0,0,0,.35);
+    }
+    .card h3 { margin: 0 0 8px; font-weight: 600; }
+    .metric { font-size: 38px; font-weight: 700; }
+    @keyframes drift {
+      0% { transform: translate(0,0); }
+      50% { transform: translate(-10px,-8px); }
+      100% { transform: translate(0,0); }
+    }
+    @keyframes scan {
+      to { transform: translateY(0%); }
+    }
+  </style>
+</head>
+<body>
+  <div class="grid"></div>
+  <div class="scan"></div>
+  <main class="shell">
+    <div class="top">
+      <div>
+        <div class="kicker">Option 1 / Obsidian Grid</div>
+        <h1>Consolidated Legal Command Hub</h1>
+      </div>
+      <div class="sub">Matte-black command surface with technical grid drift, scanline motion, and restrained cyan intelligence cues.</div>
+    </div>
+    <section class="row">
+      <article class="card"><h3>Ingestion Throughput</h3><div class="metric">4.2 TB</div></article>
+      <article class="card"><h3>Fact Extraction</h3><div class="metric">98.4%</div></article>
+      <article class="card"><h3>Graph Integrity</h3><div class="metric">A+</div></article>
+      <article class="card"><h3>Timeline Drift</h3><div class="metric">0.7%</div></article>
+    </section>
+  </main>
+</body>
+</html>

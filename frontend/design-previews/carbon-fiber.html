@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Carbon Fiber</title>
+  <style>
+    :root {
+      --bg: #070707;
+      --bg2: #0f0f11;
+      --ink: #eceef2;
+      --muted: #9ca3b0;
+      --accent: #d3d9e4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(700px 380px at 85% -10%, rgba(255,255,255,.04), transparent 60%),
+        linear-gradient(180deg, var(--bg), var(--bg2));
+      overflow: hidden;
+    }
+    .weave {
+      position: fixed;
+      inset: 0;
+      background-image:
+        repeating-linear-gradient(45deg, rgba(255,255,255,.03) 0 2px, transparent 2px 11px),
+        repeating-linear-gradient(-45deg, rgba(255,255,255,.02) 0 2px, transparent 2px 11px);
+      opacity: .35;
+      animation: crawl 24s linear infinite;
+    }
+    .led {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 20% 80%, rgba(180,200,224,.16), transparent 12%), radial-gradient(circle at 78% 30%, rgba(180,200,224,.11), transparent 14%);
+      animation: blink 6s ease-in-out infinite;
+    }
+    .deck {
+      width: min(1200px, 92vw);
+      margin: 50px auto;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 20px;
+      padding: 28px;
+      background: linear-gradient(180deg, rgba(18,19,23,.75), rgba(10,11,14,.9));
+      box-shadow: 0 24px 72px rgba(0,0,0,.62);
+      position: relative;
+      z-index: 2;
+    }
+    .head { display: flex; justify-content: space-between; align-items: end; margin-bottom: 18px; }
+    .tag { letter-spacing: .2em; text-transform: uppercase; color: var(--accent); font-size: 12px; }
+    h1 { margin: 8px 0 0; font-size: 44px; }
+    .bar { height: 8px; border-radius: 999px; background: linear-gradient(90deg,#3b4048,#8b95a8,#3b4048); margin: 22px 0; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .tile {
+      min-height: 180px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 14px;
+      padding: 16px;
+      background: linear-gradient(150deg, rgba(20,22,28,.65), rgba(9,10,14,.88));
+    }
+    .tile p { color: var(--muted); }
+    @keyframes crawl {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-40px); }
+    }
+    @keyframes blink {
+      0%,100% { opacity: .4; }
+      50% { opacity: .85; }
+    }
+  </style>
+</head>
+<body>
+  <div class="weave"></div>
+  <div class="led"></div>
+  <main class="deck">
+    <div class="head">
+      <div>
+        <div class="tag">Option 3 / Carbon Fiber</div>
+        <h1>Consolidated Legal Command Hub</h1>
+      </div>
+      <div style="color:var(--muted)">Industrial-control aesthetic with monochrome precision</div>
+    </div>
+    <div class="bar"></div>
+    <section class="grid">
+      <article class="tile"><h3>Ingestion Console</h3><p>Chunked uploads and OCR flow.</p></article>
+      <article class="tile"><h3>Fact Grid</h3><p>Citation-weighted extraction matrix.</p></article>
+      <article class="tile"><h3>Strategy Nodes</h3><p>Risk-driven argument synthesis.</p></article>
+    </section>
+  </main>
+</body>
+</html>

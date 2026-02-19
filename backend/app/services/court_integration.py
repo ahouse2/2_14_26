@@ -644,12 +644,12 @@ class CourtIntegrationService:
         return [
             {
                 "provider": provider,
-                "title": f"{provider.upper()} placeholder ruling",
-                "case_id": case_id or f"{provider.upper()}-CASE-001",
-                "case_name": f"{provider.title()} v. Example",
-                "court": "Trial Court",
-                "jurisdiction": jurisdiction or "CA",
-                "docket_number": "24-CV-0199",
+                "title": f"{provider.upper()} access status",
+                "case_id": case_id or "UNAVAILABLE",
+                "case_name": "No live record returned",
+                "court": "Unavailable",
+                "jurisdiction": jurisdiction or "UNSPECIFIED",
+                "docket_number": "UNAVAILABLE",
                 "date_filed": datetime.now(timezone.utc).date().isoformat(),
                 "excerpt": fallback_excerpt,
                 "source_url": None,

@@ -36,6 +36,7 @@ def test_settings_default_snapshot(client, security_materials) -> None:
     assert provider_status["openai"] is False
     assert credentials["services"]["courtlistener"] is False
     assert credentials["services"]["research_browser"] is False
+    assert credentials["services"]["youcom"] is False
 
     appearance = payload["appearance"]
     assert appearance["theme"] == "system"
@@ -58,6 +59,7 @@ def test_settings_update_persists_and_updates_registry(client, security_material
         "credentials": {
             "provider_api_keys": {"openai": "sk-live-secret"},
             "courtlistener_token": "court-token",
+            "youcom_api_key": "you-secret",
         },
         "appearance": {"theme": "dark"},
     }
@@ -80,6 +82,7 @@ def test_settings_update_persists_and_updates_registry(client, security_material
     services_status = payload["credentials"]["services"]
     assert services_status["courtlistener"] is True
     assert services_status["research_browser"] is False
+    assert services_status["youcom"] is True
 
     assert payload["appearance"]["theme"] == "dark"
 

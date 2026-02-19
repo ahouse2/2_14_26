@@ -46,7 +46,7 @@ const QUICK_LINKS = [
   { to: '/ingestion', label: 'Ingestion Console', hint: 'Folder/upload source ops' },
   { to: '/timeline', label: 'Timeline Builder', hint: 'Deadlines, storyboard, exports' },
   { to: '/graph', label: 'Graph Explorer', hint: '3D graph + citations' },
-  { to: '/presentation', label: 'In-Court Presentation', hint: 'Exhibit binder playback' },
+  { to: '/in-court-presentation', label: 'In-Court Presentation', hint: 'Exhibit binder playback' },
   { to: '/centcom', label: 'CENTCOM War Room', hint: 'Full orchestration console' },
   { to: '/parity-ops', label: 'Parity Ops', hint: 'Legacy workflow recovery' },
 ];

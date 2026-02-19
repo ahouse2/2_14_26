@@ -1,9 +1,10 @@
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useScenario } from '@/context/ScenarioContext';
 
 export function ScenarioConfigurator(): JSX.Element {
   const {
     state,
+    ensureMetadata,
     selectScenario,
     updateParticipant,
     updateVariable,
@@ -14,6 +15,10 @@ export function ScenarioConfigurator(): JSX.Element {
     previewVoice,
   } = useScenario();
   const [voiceSample, setVoiceSample] = useState('The court is now in session.');
+
+  useEffect(() => {
+    void ensureMetadata();
+  }, [ensureMetadata]);
 
   const selectedScenario = state.scenario;
   const participantLookup = useMemo(() => {

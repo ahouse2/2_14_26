@@ -25,6 +25,7 @@ class IngestionTextRequest(BaseModel):
 class FolderUploadStartRequest(BaseModel):
     folder_name: str
     doc_type: Literal["my_documents", "opposition_documents"]
+    case_id: str | None = None
 
 
 class FileUploadStartRequest(BaseModel):
@@ -217,6 +218,39 @@ class TimelinePaginationModel(BaseModel):
     cursor: Optional[str] = None
     limit: int
     has_more: bool
+
+
+class TimelineExportRequestModel(BaseModel):
+    format: Literal["md", "pdf", "xlsx", "html"]
+    case_id: Optional[str] = None
+    entity: Optional[str] = None
+    from_ts: Optional[datetime] = None
+    to_ts: Optional[datetime] = None
+    risk_band: Optional[Literal["low", "medium", "high"]] = None
+    motion_due_before: Optional[datetime] = None
+    motion_due_after: Optional[datetime] = None
+    storyboard: bool = False
+
+
+class TimelineExportResponseModel(BaseModel):
+    export_id: str
+    format: Literal["md", "pdf", "xlsx", "html"]
+    filename: str
+    download_url: str
+    created_at: datetime
+
+
+class StoryboardSceneModel(BaseModel):
+    id: str
+    title: str
+    narrative: str
+    citations: List[str] = Field(default_factory=list)
+    visual_prompt: Optional[str] = None
+
+
+class StoryboardResponseModel(BaseModel):
+    generated_at: str
+    scenes: List[StoryboardSceneModel] = Field(default_factory=list)
 
 
 class GraphNodeModel(BaseModel):
@@ -903,6 +937,8 @@ class ProviderSettingsSnapshotModel(BaseModel):
     defaults: Dict[str, str]
     api_base_urls: Dict[str, str]
     local_runtime_paths: Dict[str, str]
+    modules: List[str] = Field(default_factory=list)
+    module_overrides: Dict[str, Dict[str, Dict[str, str]]] = Field(default_factory=dict)
     available: List[ProviderCatalogEntryModel]
 
 
@@ -935,6 +971,7 @@ class ProviderSettingsUpdate(BaseModel):
     defaults: Optional[Dict[str, str]] = None
     api_base_urls: Optional[Dict[str, str]] = None
     local_runtime_paths: Optional[Dict[str, str]] = None
+    module_overrides: Optional[Dict[str, Dict[str, Dict[str, str]]]] = None
 
 
 class CredentialSettingsUpdate(BaseModel):
@@ -942,7 +979,12 @@ class CredentialSettingsUpdate(BaseModel):
 
     provider_api_keys: Optional[Dict[str, Optional[str]]] = None
     courtlistener_token: Optional[str] = None
+    pacer_api_key: Optional[str] = None
+    unicourt_api_key: Optional[str] = None
+    lacs_api_key: Optional[str] = None
+    caselaw_api_key: Optional[str] = None
     research_browser_api_key: Optional[str] = None
+    youcom_api_key: Optional[str] = None
 
 
 class AppearanceSettingsUpdate(BaseModel):
@@ -957,3 +999,7 @@ class SettingsUpdateRequest(BaseModel):
     providers: Optional[ProviderSettingsUpdate] = None
     credentials: Optional[CredentialSettingsUpdate] = None
     appearance: Optional[AppearanceSettingsUpdate] = None
+
+
+class SettingsModelRefreshRequest(BaseModel):
+    provider_id: str

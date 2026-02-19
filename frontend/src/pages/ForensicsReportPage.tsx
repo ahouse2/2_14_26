@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -186,6 +187,11 @@ const ForensicsReportPage: React.FC = () => {
           <p className="field-label">Forensics Module</p>
           <h1 className="panel-title">Forensics Report: {docId}</h1>
           <p className="panel-subtitle">Case `{caseId}` • Collection `{docType}`</p>
+        </div>
+        <div className="button-cluster">
+          <Link className="btn-cinematic btn-cinematic--small" to="/graph">Graph Explorer</Link>
+          <Link className="btn-cinematic btn-cinematic--small" to="/mock-trial">Mock Trial</Link>
+          <Link className="btn-cinematic btn-cinematic--small" to="/trial-university">Trial University</Link>
         </div>
         <div className="forensics-report__artifact-switch" role="tablist" aria-label="Artifact type">
           {(Object.keys(ARTIFACT_LABELS) as ForensicsArtifactType[]).map((artifact) => (

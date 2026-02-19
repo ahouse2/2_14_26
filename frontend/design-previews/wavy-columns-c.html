@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wavy Columns C</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(100% 100% at 18% 24%, rgba(16, 28, 44, 0.36), transparent 60%),
+        radial-gradient(90% 90% at 84% 76%, rgba(36, 45, 35, 0.16), transparent 66%),
+        linear-gradient(108deg, #010204 0%, #05070c 48%, #030407 100%);
+    }
+
+    .layer { position: fixed; inset: 0; pointer-events: none; }
+    #linesBack, #linesFront { width: 100%; height: 100%; }
+    #linesBack { opacity: 0.40; filter: blur(0.4px); }
+    #linesFront { opacity: 0.75; }
+
+    #linesBack path { fill: none; stroke: rgba(98, 146, 194, 0.24); stroke-width: 2.2; }
+    #linesFront path { fill: none; stroke: rgba(164, 196, 230, 0.31); stroke-width: 1.1; }
+
+    .vignette { box-shadow: inset 0 0 240px rgba(0, 0, 0, 0.74); }
+  </style>
+</head>
+<body>
+  <svg class="layer" id="linesBack" viewBox="0 0 1800 1000" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <svg class="layer" id="linesFront" viewBox="0 0 1800 1000" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="layer vignette"></div>
+
+  <script>
+    const NS = 'http://www.w3.org/2000/svg';
+    const H = 1000;
+
+    function build(svgId, minStep, maxStep, ampScale, speed, phaseRate) {
+      const svg = document.getElementById(svgId);
+      const bases = [];
+      let x = -150;
+      while (x < 2060) {
+        x += minStep + Math.random() * (maxStep - minStep);
+        bases.push(x);
+      }
+
+      const paths = bases.map(() => {
+        const p = document.createElementNS(NS, 'path');
+        svg.appendChild(p);
+        return p;
+      });
+
+      const freqA = 0.0105;
+      const freqB = 0.0036;
+
+      function draw(t) {
+        const phase = t * phaseRate;
+        const drift = -(t * speed) % 320;
+        for (let i = 0; i < bases.length; i++) {
+          const b = bases[i] + drift;
+          let d = `M ${b.toFixed(2)} -45 `;
+          for (let y = -45; y <= H + 45; y += 16) {
+            const sameShape = Math.sin(y * freqA + phase) * (16 * ampScale) + Math.sin(y * freqB + phase * 0.7) * (7 * ampScale);
+            d += `L ${(b + sameShape).toFixed(2)} ${y.toFixed(2)} `;
+          }
+          paths[i].setAttribute('d', d);
+        }
+      }
+
+      return draw;
+    }
+
+    const drawBack = build('linesBack', 36, 92, 1.15, 9, 0.38);
+    const drawFront = build('linesFront', 26, 72, 1.0, 15, 0.62);
+
+    const start = performance.now();
+    function tick(now) {
+      const t = (now - start) / 1000;
+      drawBack(t);
+      drawFront(t);
+      requestAnimationFrame(tick);
+    }
+
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

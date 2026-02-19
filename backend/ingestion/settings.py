@@ -31,6 +31,7 @@ class EmbeddingProvider(str, Enum):
     HUGGINGFACE = "huggingface"
     OPENAI = "openai"
     AZURE_OPENAI = "azure_openai"
+    LMSTUDIO = "lmstudio"
 
 
 class OcrProvider(str, Enum):
@@ -47,6 +48,7 @@ class LlmProvider(str, Enum):
     AZURE_OPENAI = "azure_openai"
     OLLAMA = "ollama"
     HUGGINGFACE = "huggingface"
+    LMSTUDIO = "lmstudio"
 
 
 @dataclass(frozen=True)
@@ -126,45 +128,66 @@ def resolve_cost_mode(raw: str | IngestionCostMode) -> IngestionCostMode:
         raise ValueError(f"Unsupported ingestion cost mode: {raw}") from exc
 
 
-def build_embedding_config(settings: "Settings") -> EmbeddingConfig:
-    """Resolve the embedding configuration for the active cost mode."""
+def _parse_model_id(model_id: str) -> tuple[str, str]:
+    if "/" not in model_id:
+        return "openai", model_id
+    provider, _, model = model_id.partition("/")
+    return provider, model
 
-    mode = resolve_cost_mode(settings.ingestion_cost_mode)
-    if mode is IngestionCostMode.COMMUNITY:
+
+def build_embedding_config(settings: "Settings", model_id: Optional[str] = None) -> EmbeddingConfig:
+    """Resolve the embedding configuration."""
+    model_id = model_id or settings.default_ingestion_embedding_model
+    provider_name, model_name = _parse_model_id(model_id)
+
+    if provider_name == "huggingface":
         return EmbeddingConfig(
             provider=EmbeddingProvider.HUGGINGFACE,
-            model=settings.ingestion_hf_model,
+            model=model_name,
             dimensions=settings.ingestion_hf_dimensions or settings.qdrant_vector_size,
             extra={
                 "device": settings.ingestion_hf_device,
                 "cache_folder": str(settings.ingestion_hf_cache_dir) if settings.ingestion_hf_cache_dir else None,
             },
         )
-    if mode is IngestionCostMode.PRO:
+    
+    if provider_name == "azure-openai":
         return EmbeddingConfig(
-            provider=EmbeddingProvider.OPENAI,
-            model=settings.ingestion_openai_model,
-            dimensions=settings.ingestion_openai_dimensions or settings.qdrant_vector_size,
-            api_key=settings.ingestion_openai_api_key,
-            api_base=settings.ingestion_openai_base,
+            provider=EmbeddingProvider.AZURE_OPENAI,
+            model=model_name,
+            dimensions=settings.ingestion_enterprise_embedding_dimensions or settings.qdrant_vector_size,
+            api_key=settings.ingestion_enterprise_embedding_api_key or settings.ingestion_openai_api_key,
+            api_base=settings.ingestion_azure_openai_endpoint or settings.ingestion_openai_base,
+            extra={
+                "azure_deployment": settings.ingestion_azure_openai_deployment,
+                "api_version": settings.ingestion_azure_openai_api_version,
+            },
         )
+
+    if provider_name == "lmstudio":
+        return EmbeddingConfig(
+            provider=EmbeddingProvider.LMSTUDIO,
+            model=model_name,
+            dimensions=settings.qdrant_vector_size,
+            api_base=settings.provider_api_base_urls.get("lmstudio", "http://localhost:1234/v1"),
+            api_key="lm-studio",  # Dummy key usually required
+        )
+        
+    # Default to OpenAI for "openai" or unknown providers (fallback behavior)
     return EmbeddingConfig(
-        provider=EmbeddingProvider.AZURE_OPENAI
-        if settings.ingestion_azure_openai_endpoint
-        else EmbeddingProvider.OPENAI,
-        model=settings.ingestion_enterprise_embedding_model,
-        dimensions=settings.ingestion_enterprise_embedding_dimensions or settings.qdrant_vector_size,
-        api_key=settings.ingestion_enterprise_embedding_api_key
-        or settings.ingestion_openai_api_key,
-        api_base=settings.ingestion_azure_openai_endpoint or settings.ingestion_openai_base,
-        extra={
-            "azure_deployment": settings.ingestion_azure_openai_deployment,
-            "api_version": settings.ingestion_azure_openai_api_version,
-        },
+        provider=EmbeddingProvider.OPENAI,
+        model=model_name,
+        dimensions=settings.ingestion_openai_dimensions or settings.qdrant_vector_size,
+        api_key=settings.ingestion_openai_api_key,
+        api_base=settings.ingestion_openai_base,
     )
 
 
 def build_ocr_config(settings: "Settings") -> OcrConfig:
+    # OCR config currently doesn't map to a single "model_id" in the same way, 
+    # and wasn't part of the request to change, but we can default based on legacy mode for now
+    # or expose it later. For now, we preserve the "cost mode" logic for OCR 
+    # as it implies a set of infrastructure (Tesseract vs Vision API).
     mode = resolve_cost_mode(settings.ingestion_cost_mode)
     if mode is IngestionCostMode.COMMUNITY:
         return OcrConfig(
@@ -193,33 +216,50 @@ def build_ocr_config(settings: "Settings") -> OcrConfig:
     )
 
 
-def build_llm_config(settings: "Settings") -> LlmConfig:
-    mode = resolve_cost_mode(settings.ingestion_cost_mode)
-    if mode is IngestionCostMode.COMMUNITY:
+def build_llm_config(settings: "Settings", model_id: Optional[str] = None) -> LlmConfig:
+    model_id = model_id or settings.default_ingestion_llm_model
+    provider_name, model_name = _parse_model_id(model_id)
+
+    if provider_name == "ollama":
         return LlmConfig(
-            provider=LlmProvider.OLLAMA, # Assuming Ollama for community tier
-            model=settings.ingestion_ollama_model,
+            provider=LlmProvider.OLLAMA,
+            model=model_name,
             api_base=settings.ingestion_ollama_base,
         )
-    if mode is IngestionCostMode.PRO:
+    
+    if provider_name == "huggingface":
         return LlmConfig(
-            provider=LlmProvider.OPENAI,
-            model=settings.ingestion_openai_model,
-            api_key=settings.ingestion_openai_api_key,
-            api_base=settings.ingestion_openai_base,
+            provider=LlmProvider.HUGGINGFACE,
+            model=model_name,
+            # HuggingFace provider might need more generic config in future
         )
+        
+    if provider_name == "azure-openai":
+        return LlmConfig(
+            provider=LlmProvider.AZURE_OPENAI,
+            model=model_name,
+            api_key=settings.ingestion_enterprise_llm_api_key or settings.ingestion_openai_api_key,
+            api_base=settings.ingestion_azure_openai_endpoint or settings.ingestion_openai_base,
+            extra={
+                "azure_deployment": settings.ingestion_azure_openai_deployment,
+                "api_version": settings.ingestion_azure_openai_api_version,
+            },
+        )
+
+    if provider_name == "lmstudio":
+        return LlmConfig(
+            provider=LlmProvider.LMSTUDIO,
+            model=model_name,
+            api_base=settings.provider_api_base_urls.get("lmstudio", "http://localhost:1234/v1"),
+            api_key="lm-studio",
+        )
+
+    # Default to OpenAI
     return LlmConfig(
-        provider=LlmProvider.AZURE_OPENAI
-        if settings.ingestion_azure_openai_endpoint
-        else LlmProvider.OPENAI,
-        model=settings.ingestion_enterprise_llm_model,
-        api_key=settings.ingestion_enterprise_llm_api_key
-        or settings.ingestion_openai_api_key,
-        api_base=settings.ingestion_azure_openai_endpoint or settings.ingestion_openai_base,
-        extra={
-            "azure_deployment": settings.ingestion_azure_openai_deployment,
-            "api_version": settings.ingestion_azure_openai_api_version,
-        },
+        provider=LlmProvider.OPENAI,
+        model=model_name,
+        api_key=settings.ingestion_openai_api_key,
+        api_base=settings.ingestion_openai_base,
     )
 
 
@@ -232,12 +272,13 @@ def build_pipeline_tuning(settings: "Settings") -> PipelineTuning:
     )
 
 
-def build_runtime_config(settings: "Settings") -> LlamaIndexRuntimeConfig:
+def build_runtime_config(settings: "Settings", defaults: Optional[Dict[str, str]] = None) -> LlamaIndexRuntimeConfig:
+    defaults = defaults or {}
     return LlamaIndexRuntimeConfig(
         cost_mode=resolve_cost_mode(settings.ingestion_cost_mode),
-        embedding=build_embedding_config(settings),
+        embedding=build_embedding_config(settings, model_id=defaults.get("ingestion_embedding")),
         ocr=build_ocr_config(settings),
-        llm=build_llm_config(settings), # Added LLM configuration
+        llm=build_llm_config(settings, model_id=defaults.get("ingestion_llm")),
         tuning=build_pipeline_tuning(settings),
         workspace_dir=settings.ingestion_workspace_dir,
         llama_cache_dir=settings.ingestion_llama_cache_dir,

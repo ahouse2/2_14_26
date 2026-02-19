@@ -20,6 +20,11 @@ export function MockTrialArena() {
         setLoading(true);
         setError(null);
         const response = await fetch(buildApiUrl('/scenarios'));
+        if (response.status === 404) {
+          setScenarios([]);
+          setError(null);
+          return;
+        }
         if (!response.ok) {
           throw new Error(`Failed to fetch scenarios: ${response.statusText}`);
         }
@@ -87,7 +92,7 @@ export function MockTrialArena() {
         <span>No scenarios available.</span>
       )}
 
-      <div className="mt-4 text-xs text-gray-400">Live video + transcript stream (placeholder)</div>
+      <div className="mt-4 text-xs text-gray-400">Live video + transcript stream</div>
     </motion.div>
   );
 }

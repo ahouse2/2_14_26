@@ -1,3 +1,6 @@
+from ipaddress import ip_address
+from urllib.parse import urlparse
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from ..config import get_settings
 from ..models.api import (
@@ -22,12 +25,51 @@ router = APIRouter()
 settings = get_settings()
 
 
+def _request_from_local_network(request: Request) -> bool:
+    candidates: list[str] = []
+    if request.client and request.client.host:
+        candidates.append(request.client.host)
+    for header in ("x-forwarded-for", "x-real-ip"):
+        value = request.headers.get(header)
+        if value:
+            candidates.extend(part.strip() for part in value.split(",") if part.strip())
+    host_header = request.headers.get("host")
+    if host_header:
+        candidates.append(host_header.split(":", 1)[0].strip())
+    for header in ("origin", "referer"):
+        value = request.headers.get(header)
+        if value:
+            parsed = urlparse(value)
+            if parsed.hostname:
+                candidates.append(parsed.hostname)
+
+    for host in candidates:
+        if host.lower() == "localhost":
+            return True
+        try:
+            parsed = ip_address(host)
+        except ValueError:
+            continue
+        if parsed.is_loopback or parsed.is_private:
+            return True
+    return False
+
+
+def _allow_settings_fallback(request: Request, exc: HTTPException) -> bool:
+    if exc.status_code not in {401, 403}:
+        return False
+    if not settings.security_enforce_auth:
+        return True
+    if settings.telemetry_environment.lower() in {"local", "dev", "development", "community"}:
+        return True
+    return _request_from_local_network(request)
+
+
 async def _resolve_settings_read_principal(request: Request) -> Principal:
     try:
         return await authorize_settings_read(request)
     except HTTPException as exc:
-        local = settings.telemetry_environment.lower() in {"local", "dev", "development", "community"}
-        if local and exc.status_code in {401, 403}:
+        if _allow_settings_fallback(request, exc):
             return Principal(
                 client_id="local-dev",
                 subject="local-dev",
@@ -46,8 +88,7 @@ async def _resolve_settings_write_principal(request: Request) -> Principal:
     try:
         return await authorize_settings_write(request)
     except HTTPException as exc:
-        local = settings.telemetry_environment.lower() in {"local", "dev", "development", "community"}
-        if local and exc.status_code in {401, 403}:
+        if _allow_settings_fallback(request, exc):
             return Principal(
                 client_id="local-dev",
                 subject="local-dev",

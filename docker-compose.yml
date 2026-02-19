@@ -26,15 +26,17 @@ services:
         condition: service_started
     environment:
       - PYTHONUNBUFFERED=1
-      - MODEL_PROVIDERS_PRIMARY=${MODEL_PROVIDERS_PRIMARY:-openrouter}
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - MODEL_PROVIDERS_PRIMARY=${MODEL_PROVIDERS_PRIMARY:-lmstudio}
       - MODEL_PROVIDERS_SECONDARY=${MODEL_PROVIDERS_SECONDARY:-ollama}
-      - DEFAULT_CHAT_MODEL=${DEFAULT_CHAT_MODEL:-openrouter/auto}
-      - DEFAULT_EMBEDDING_MODEL=${DEFAULT_EMBEDDING_MODEL:-text-embedding-004}
-      - DEFAULT_VISION_MODEL=${DEFAULT_VISION_MODEL:-openrouter/openai/gpt-4o}
+      - DEFAULT_CHAT_MODEL=${DEFAULT_CHAT_MODEL:-lmstudio/model}
+      - DEFAULT_EMBEDDING_MODEL=${DEFAULT_EMBEDDING_MODEL:-lmstudio/embedding}
+      - DEFAULT_VISION_MODEL=${DEFAULT_VISION_MODEL:-lmstudio/model}
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - UPLOAD_CHUNK_SIZE_BYTES=${UPLOAD_CHUNK_SIZE_BYTES:-52428800}
       - NEO4J_URI=${NEO4J_URI:-neo4j://neo4j:7687}
       - NEO4J_USER=${NEO4J_USER:-neo4j}
-      - NEO4J_PASSWORD=${NEO4J_PASSWORD:-cocounsel_graph_pw}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD:?NEO4J_PASSWORD is required in .env}
       - NEO4J_PASSWORD_FILE=/run/secrets/neo4j_password
       - QDRANT_URL=${QDRANT_URL:-http://qdrant:6333}
       - VECTOR_BACKEND=${VECTOR_BACKEND:-qdrant}
@@ -55,6 +57,10 @@ services:
       - BILLING_USAGE_PATH=/data/billing/usage.json
       - BILLING_DEFAULT_PLAN=${BILLING_DEFAULT_PLAN:-community}
       - TELEMETRY_ENABLED=${TELEMETRY_ENABLED:-false}
+      - SECURITY_ENFORCE_AUTH=${SECURITY_ENFORCE_AUTH:-false}
+      - SUPABASE_URL=${SUPABASE_URL:-}
+      - SUPABASE_KEY=${SUPABASE_KEY:-}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-}
       - TELEMETRY_OTLP_ENDPOINT=${TELEMETRY_OTLP_ENDPOINT:-http://otel-collector:4317}
       - TELEMETRY_OTLP_INSECURE=${TELEMETRY_OTLP_INSECURE:-true}
       - TELEMETRY_ENVIRONMENT=${TELEMETRY_ENVIRONMENT:-community}
@@ -68,7 +74,7 @@ services:
       - WHISPER_MODEL_PATH=/var/cocounsel/models/whisper
       - TTS_MODEL_PATH=/var/cocounsel/models/tts
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/docs"]
+      test: [ "CMD", "curl", "-f", "http://127.0.0.1:8000/docs" ]
       interval: 15s
       timeout: 5s
       retries: 6
@@ -108,9 +114,10 @@ services:
         condition: service_healthy
     environment:
       - CHOKIDAR_USEPOLLING=1
-      - VITE_API_BASE_URL=http://api:8000
+      - VITE_API_BASE_URL=/api
+      - VITE_DEV_API_PROXY_TARGET=http://api:8000
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://127.0.0.1:5173/"]
+      test: [ "CMD", "curl", "-f", "http://127.0.0.1:5173/" ]
       interval: 15s
       timeout: 5s
       retries: 6
@@ -131,7 +138,7 @@ services:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1/" ]
       interval: 15s
       timeout: 5s
       retries: 6
@@ -150,7 +157,7 @@ services:
     volumes:
       - neo4j_data:/data
     environment:
-      - NEO4J_AUTH=neo4j/${NEO4J_PASSWORD:-cocounsel_graph_pw}
+      - NEO4J_AUTH=neo4j/${NEO4J_PASSWORD:?NEO4J_PASSWORD is required in .env}
       - NEO4J_dbms_memory_heap_initial__size=1G
       - NEO4J_dbms_memory_heap_max__size=2G
       - NEO4J_dbms_security_auth__enabled=true
@@ -213,7 +220,7 @@ services:
     image: otel/opentelemetry-collector-contrib:0.98.0
     profiles:
       - prod
-    command: ["--config=/etc/otel-collector-config.yaml"]
+    command: [ "--config=/etc/otel-collector-config.yaml" ]
     volumes:
       - ./infra/otel-collector-config.yaml:/etc/otel-collector-config.yaml:ro
     ports:

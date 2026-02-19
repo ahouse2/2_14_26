@@ -130,6 +130,11 @@ export function DevTeamProvider({ children }: { children: ReactNode }): JSX.Elem
           setHasPrivilege(false);
           setError('You do not have permission to view the Dev Team backlog.');
           setMetrics(null);
+        } else if (cause.status === 404) {
+          setHasPrivilege(false);
+          setBacklog([]);
+          setMetrics(null);
+          setError('Dev Team service is unavailable in this runtime profile.');
         } else {
           setError(cause.message);
         }

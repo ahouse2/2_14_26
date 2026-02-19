@@ -196,6 +196,8 @@ def security_materials(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Secur
     header_name = "X-Client-Cert"
     issuer = "https://auth.cocounsel.test"
 
+    monkeypatch.setenv("ENVIRONMENT", "test")
+    monkeypatch.setenv("SECURITY_ENFORCE_AUTH", "true")
     monkeypatch.setenv("SECURITY_MTLS_CA_PATH", str(ca_path))
     monkeypatch.setenv("SECURITY_MTLS_REGISTRY_PATH", str(registry_path))
     monkeypatch.setenv("SECURITY_MTLS_HEADER", header_name)

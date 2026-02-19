@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import logging
 import os
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Dict, Literal, Optional
 
 from fastapi import Depends
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_config_logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from backend.ingestion.settings import LlmConfig
@@ -17,14 +20,18 @@ class Settings(BaseSettings):
 
     app_name: str = "Co-Counsel API"
     app_version: str = "0.1.0"
+    environment: Literal["development", "test", "staging", "production"] = Field(
+        default="development",
+        description="Runtime environment — secrets validation is enforced in staging/production.",
+    )
 
-    model_providers_primary: str = Field(default="openrouter")
+    model_providers_primary: str = Field(default="lmstudio")
     model_providers_secondary: str | None = Field(default="ollama")
     provider: Optional[str] = Field(default=None)
     gemini_api_key: Optional[str] = Field(default=None)
-    default_chat_model: str = Field(default="openrouter/auto")
-    default_embedding_model: str = Field(default="text-embedding-004")
-    default_vision_model: str = Field(default="openrouter/openai/gpt-4o")
+    default_chat_model: str = Field(default="lmstudio/model")
+    default_embedding_model: str = Field(default="lmstudio/embedding")
+    default_vision_model: str = Field(default="lmstudio/model")
     openrouter_api_key: Optional[str] = Field(default=None)
     provider_api_base_urls: Dict[str, str] = Field(
         default_factory=lambda: {
@@ -33,9 +40,9 @@ class Settings(BaseSettings):
             "gemini": "https://generativelanguage.googleapis.com/v1beta",
             "huggingface": "https://api-inference.huggingface.co/models",
             "openrouter": "https://openrouter.ai/api/v1",
-            "localai": "http://localhost:8080/v1",
-            "lmstudio": "http://localhost:1234/v1",
-            "ollama": "http://localhost:11434",
+            "localai": "http://host.docker.internal:8080/v1",
+            "lmstudio": "http://host.docker.internal:1234/v1",
+            "ollama": "http://host.docker.internal:11434",
         }
     )
     provider_local_runtime_paths: Dict[str, Path] = Field(
@@ -48,7 +55,13 @@ class Settings(BaseSettings):
 
     neo4j_uri: str = Field(default="neo4j://localhost:7687")
     neo4j_user: str = Field(default="neo4j")
-    neo4j_password: str = Field(default="neo4j")
+    neo4j_password: Optional[str] = Field(default=None)
+
+    # Supabase Configuration
+    supabase_url: Optional[str] = Field(default=None, description="Supabase project URL")
+    supabase_key: Optional[str] = Field(default=None, description="Supabase anon/public key or service_role key")
+    supabase_service_role_key: Optional[str] = Field(default=None, description="Supabase service role key (for admin tasks)")
+    use_supabase_storage: bool = Field(default=False, description="Feature flag to enable Supabase storage backend")
 
     qdrant_url: Optional[str] = Field(default=None)
     qdrant_path: Optional[str] = Field(default=None)
@@ -64,14 +77,14 @@ class Settings(BaseSettings):
     evidence_binder_path: Path = Field(default=Path("storage/evidence_binders"))
     timeline_path: Path = Field(default=Path("storage/timeline.jsonl"))
     job_store_dir: Path = Field(default=Path("storage/jobs"))
-    encryption_key: str = Field(
-        default="Y29jb3Vuc2VsLWRlZmF1bHQtZW5jcnlwdGlvbi1rZXk=",
-        min_length=32,
-    )  # Fernet-compatible base64 key
+    encryption_key: Optional[str] = Field(
+        default=None,
+        description="Fernet-compatible base64 encryption key. Required in staging/production.",
+    )
     document_storage_path: Path = Field(default=Path("storage/documents")) # Renamed from document_store_dir for clarity
     ingestion_workspace_dir: Path = Field(default=Path("storage/workspaces"))
     upload_workspace_dir: Path = Field(default=Path("storage/uploads"))
-    upload_chunk_size_bytes: int = Field(default=8 * 1024 * 1024, ge=1024)
+    upload_chunk_size_bytes: int = Field(default=50 * 1024 * 1024, ge=1024)
     workflow_storage_path: Path = Field(default=Path("storage/workflows"))
     agent_threads_dir: Path = Field(default=Path("storage/agent_threads"))
     agent_retry_attempts: int = Field(default=3, ge=1)
@@ -105,7 +118,10 @@ class Settings(BaseSettings):
     scenario_library_path: Path | None = Field(default=None)
     scenario_default_top_k: int = Field(default=4, ge=1, le=20)
 
-    secret_key: str = Field(default="super-secret-jwt-key-longer-than-32-chars-now", min_length=32)
+    secret_key: Optional[str] = Field(
+        default=None,
+        description="JWT signing key. Required in staging/production. Must be >= 32 chars.",
+    )
 
     tts_enabled: bool = Field(default=True)
     tts_service_url: str | None = Field(default=None)
@@ -130,6 +146,10 @@ class Settings(BaseSettings):
     verify_pdf_api_key: Optional[str] = Field(default=None, description="API key for the VerifyPDF API.")
 
 
+    security_enforce_auth: bool = Field(
+        default=True,
+        description="Enforce authentication on all protected endpoints. Disable only for local development.",
+    )
     security_mtls_ca_path: Path | None = Field(default=None)
     security_mtls_registry_path: Path | None = Field(default=None)
     security_mtls_header: str = Field(default="x-client-cert")
@@ -223,7 +243,13 @@ class Settings(BaseSettings):
     qdrant_vector_size: int = Field(default=384)
     qdrant_distance: Literal["Cosine", "Dot", "Euclid"] = Field(default="Cosine")
 
-    ingestion_cost_mode: Literal["community", "pro", "enterprise"] = Field(default="community")
+    ingestion_cost_mode: Literal["community", "pro", "enterprise"] = Field(
+        default="community", 
+        description="DEPRECATED: Use default_ingestion_llm_model and default_ingestion_embedding_model instead."
+    )
+    default_ingestion_llm_model: str = Field(default="lmstudio/model")
+    default_ingestion_embedding_model: str = Field(default="lmstudio/embedding")
+    
     ingestion_chunk_size: int = Field(default=400)
     ingestion_chunk_overlap: int = Field(default=60)
     ingestion_max_triplets_per_chunk: int = Field(default=12)
@@ -236,7 +262,10 @@ class Settings(BaseSettings):
     ingestion_openai_dimensions: Optional[int] = Field(default=None)
     ingestion_openai_api_key: Optional[str] = Field(default=None)
     ingestion_openai_base: Optional[str] = Field(default=None)
-    ingestion_enterprise_embedding_model: str = Field(default="text-embedding-3-large")
+    ingestion_enterprise_embedding_model: str = Field(
+        default="text-embedding-3-large",
+        description="Legacy field, use default_ingestion_embedding_model"
+    )
     ingestion_enterprise_embedding_dimensions: Optional[int] = Field(default=None)
     ingestion_enterprise_embedding_api_key: Optional[str] = Field(default=None)
     ingestion_azure_openai_endpoint: Optional[str] = Field(default=None)
@@ -247,11 +276,14 @@ class Settings(BaseSettings):
     ingestion_vision_endpoint: Optional[str] = Field(default=None)
     ingestion_vision_model: Optional[str] = Field(default=None)
     ingestion_vision_api_key: Optional[str] = Field(default=None)
-    ingestion_ollama_model: str = Field(default="llama3.1") # Added
-    ingestion_ollama_base: Optional[str] = Field(default="http://localhost:11434") # Added with default
-    llamacpp_server_url: Optional[str] = Field(default="http://localhost:8080") # Added for llama.cpp
-    ingestion_enterprise_llm_model: str = Field(default="gpt-4o") # Added
-    ingestion_enterprise_llm_api_key: Optional[str] = Field(default=None) # Added
+    ingestion_ollama_model: str = Field(default="llama3.1") 
+    ingestion_ollama_base: Optional[str] = Field(default="http://localhost:11434") 
+    llamacpp_server_url: Optional[str] = Field(default="http://localhost:8080") 
+    ingestion_enterprise_llm_model: str = Field(
+        default="gpt-4o",
+        description="Legacy field, use default_ingestion_llm_model"
+    )
+    ingestion_enterprise_llm_api_key: Optional[str] = Field(default=None)
     
     # Blockchain API Keys for Crypto Tracing
     blockchain_api_key_ethereum: Optional[str] = Field(default=None, description="API key for Ethereum blockchain data provider (e.g., Etherscan).")
@@ -272,6 +304,10 @@ class Settings(BaseSettings):
     caselaw_endpoint: str = Field(default="https://api.case.law/v1/cases/")
     caselaw_api_key: Optional[str] = Field(default=None)
     caselaw_max_results: int = Field(default=10, ge=0, le=100)
+    research_browser_provider: str = Field(default="youcom")
+    youcom_search_endpoint: str = Field(default="https://ydc-index.io/v1/search")
+    youcom_contents_endpoint: str = Field(default="https://ydc-index.io/v1/contents")
+    youcom_api_key: Optional[str] = Field(default=None)
 
     sql_database_uri: Optional[str] = Field(default=None, description="Connection URI for the SQL database (e.g., 'sqlite:///./sql_app.db').")
     govinfo_api_key: Optional[str] = Field(default=None) # Added for GovInfo API
@@ -286,6 +322,38 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         protected_namespaces=(),
     )
+
+    @model_validator(mode="after")
+    def _validate_production_secrets(self) -> "Settings":
+        """Raise at startup if critical secrets are missing in staging/production."""
+        if self.environment in ("staging", "production"):
+            missing: list[str] = []
+            if not self.secret_key or len(self.secret_key) < 32:
+                missing.append("SECRET_KEY (>= 32 characters)")
+            if not self.encryption_key:
+                missing.append("ENCRYPTION_KEY")
+            if not self.neo4j_password:
+                missing.append("NEO4J_PASSWORD")
+            if missing:
+                raise ValueError(
+                    f"Production/staging deployment requires explicit values for: "
+                    f"{', '.join(missing)}. Set ENVIRONMENT=development to bypass."
+                )
+        elif self.environment == "development":
+            # Provide safe fallback defaults for local development
+            if not self.secret_key:
+                self.secret_key = "dev-only-secret-key-not-for-production-use!!"
+                _config_logger.warning(
+                    "Using default SECRET_KEY — this is not safe for production."
+                )
+            if not self.encryption_key:
+                self.encryption_key = "Y29jb3Vuc2VsLWRlZmF1bHQtZW5jcnlwdGlvbi1rZXk="
+                _config_logger.warning(
+                    "Using default ENCRYPTION_KEY — this is not safe for production."
+                )
+            if not self.neo4j_password:
+                self.neo4j_password = "neo4j"
+        return self
 
     def prepare_directories(self) -> None:
         self.vector_dir.mkdir(parents=True, exist_ok=True)

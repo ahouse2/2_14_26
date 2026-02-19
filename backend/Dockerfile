@@ -25,7 +25,12 @@ RUN uv pip install -r requirements.txt --prerelease=allow
 ENV FASTER_WHISPER_CACHE=/models/whisper \
     COQUI_TTS_CACHE=/models/tts
 
+
 RUN mkdir -p "$FASTER_WHISPER_CACHE" "$COQUI_TTS_CACHE"
+
+# Create application directory for SQLite and other storage
+RUN mkdir -p /var/cocounsel && chmod 777 /var/cocounsel
+
 
 # Copy backend module
 COPY . /app/backend
@@ -35,4 +40,4 @@ ENV PYTHONPATH="/app:$PYTHONPATH"
 ## Neo4j credentials are provided via environment at runtime (docker-compose/.env)
 
 EXPOSE 8000
-CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]

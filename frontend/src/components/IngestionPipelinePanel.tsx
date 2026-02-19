@@ -63,6 +63,7 @@ export function IngestionPipelinePanel({ jobId, jobStatus, onJobStarted }: Inges
   const [connectorMetadata, setConnectorMetadata] = useState('{"jurisdiction":"CA"}');
   const [connectorBusy, setConnectorBusy] = useState(false);
   const [connectorError, setConnectorError] = useState<string | null>(null);
+  const [autoRunningStage, setAutoRunningStage] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -93,6 +94,24 @@ export function IngestionPipelinePanel({ jobId, jobStatus, onJobStarted }: Inges
     setIsRunning(true);
     await runIngestionStage(jobId, stage, resumeDownstream);
     setLastRun(stage);
+    setIsRunning(false);
+  };
+
+  const handleRunAll = async () => {
+    if (!jobId) return;
+    setIsRunning(true);
+    for (const stage of STAGES) {
+      setAutoRunningStage(stage.id);
+      try {
+        await runIngestionStage(jobId, stage.id, false);
+        setLastRun(stage.id);
+      } catch {
+        setAutoRunningStage(null);
+        setIsRunning(false);
+        return;
+      }
+    }
+    setAutoRunningStage(null);
     setIsRunning(false);
   };
 
@@ -127,18 +146,18 @@ export function IngestionPipelinePanel({ jobId, jobStatus, onJobStarted }: Inges
 
   const stageMap = Array.isArray(jobStatus?.status_details?.stages)
     ? jobStatus?.status_details?.stages.reduce<Record<string, string>>((acc, stage) => {
-        if (!stage?.name || !stage.status) return acc;
-        acc[stage.name] = stage.status;
-        return acc;
-      }, {})
+      if (!stage?.name || !stage.status) return acc;
+      acc[stage.name] = stage.status;
+      return acc;
+    }, {})
     : typeof jobStatus?.status_details?.stages === 'object' && jobStatus?.status_details?.stages
       ? Object.entries(jobStatus.status_details.stages).reduce<Record<string, string>>((acc, [name, stage]) => {
-          const status = stage?.status;
-          if (typeof status === 'string') {
-            acc[name] = status;
-          }
-          return acc;
-        }, {})
+        const status = stage?.status;
+        if (typeof status === 'string') {
+          acc[name] = status;
+        }
+        return acc;
+      }, {})
       : {};
   const fallbackStates: Record<(typeof STAGES)[number]['id'], StageState> = {
     load: jobStatus?.status_details.ingestion.documents ? 'succeeded' : 'pending',
@@ -251,6 +270,37 @@ export function IngestionPipelinePanel({ jobId, jobStatus, onJobStarted }: Inges
           {connectorBusy ? 'Queuing...' : 'Queue Source Ingestion'}
         </button>
       </div>
+      <div className="mt-4">
+        <button
+          type="button"
+          className="pipeline-auto-run-btn"
+          disabled={!jobId || isRunning}
+          onClick={() => void handleRunAll()}
+        >
+          <i className="fa-solid fa-bolt" />
+          {autoRunningStage
+            ? `Running: ${STAGES.find((s) => s.id === autoRunningStage)?.label ?? autoRunningStage}...`
+            : 'Auto-Run All Stages'}
+        </button>
+        {autoRunningStage && (
+          <div className="pipeline-progress-stepper">
+            {STAGES.map((stage, idx) => {
+              const currentIdx = STAGES.findIndex((s) => s.id === autoRunningStage);
+              let stepState: 'done' | 'active' | 'pending' = 'pending';
+              if (idx < currentIdx) stepState = 'done';
+              else if (idx === currentIdx) stepState = 'active';
+              return (
+                <div key={stage.id} className={`pipeline-step pipeline-step--${stepState}`}>
+                  <div className="pipeline-step-dot">
+                    {stepState === 'done' ? <i className="fa-solid fa-check" /> : (idx + 1)}
+                  </div>
+                  <span className="pipeline-step-label">{stage.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
       <div className="mt-3 flex items-center gap-2 text-xs text-text-secondary">
         <input
           id="resumeDownstream"
@@ -258,8 +308,9 @@ export function IngestionPipelinePanel({ jobId, jobStatus, onJobStarted }: Inges
           checked={resumeDownstream}
           onChange={(event) => setResumeDownstream(event.target.checked)}
         />
-        <label htmlFor="resumeDownstream">Resume downstream stages</label>
+        <label htmlFor="resumeDownstream">Resume downstream stages (manual mode)</label>
       </div>
+      <p className="mt-2 text-[11px] text-text-muted">Or run stages individually:</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {STAGES.map((stage) => (
           <div key={stage.id} className="flex items-center gap-2">

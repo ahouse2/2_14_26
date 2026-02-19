@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wavy Columns A</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(95% 120% at 12% 22%, rgba(26, 37, 57, 0.48), transparent 58%),
+        radial-gradient(110% 120% at 84% 70%, rgba(41, 39, 24, 0.22), transparent 62%),
+        linear-gradient(112deg, #020305 0%, #05080f 44%, #030407 100%);
+    }
+
+    .fx {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    #lines {
+      width: 100%;
+      height: 100%;
+      opacity: 0.88;
+      filter: drop-shadow(0 0 8px rgba(100, 172, 235, 0.2));
+    }
+
+    #lines path {
+      fill: none;
+      stroke: rgba(120, 185, 242, 0.34);
+      stroke-width: 1.35;
+      stroke-linecap: round;
+    }
+
+    #lines path:nth-child(4n) {
+      stroke: rgba(168, 181, 199, 0.24);
+      stroke-width: 1.6;
+    }
+
+    .grain {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 2px 2px;
+      mix-blend-mode: soft-light;
+      opacity: 0.25;
+    }
+
+    .vignette {
+      box-shadow: inset 0 0 220px rgba(0, 0, 0, 0.72);
+    }
+  </style>
+</head>
+<body>
+  <svg class="fx" id="lines" viewBox="0 0 1800 1000" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="fx grain"></div>
+  <div class="fx vignette"></div>
+
+  <script>
+    const svg = document.getElementById('lines');
+    const NS = 'http://www.w3.org/2000/svg';
+    const W = 1800;
+    const H = 1000;
+
+    const bases = [];
+    let x = -150;
+    while (x < W + 280) {
+      x += 24 + Math.random() * 78; // uneven spacing
+      bases.push(x);
+    }
+
+    const paths = bases.map(() => {
+      const p = document.createElementNS(NS, 'path');
+      svg.appendChild(p);
+      return p;
+    });
+
+    const freqA = 0.0105;
+    const freqB = 0.0038;
+    const ampA = 17;
+    const ampB = 8;
+
+    function buildPath(baseX, phase, driftX) {
+      let d = `M ${(baseX + driftX).toFixed(2)} -40 `;
+      for (let y = -40; y <= H + 40; y += 16) {
+        // same wave function shape for every line
+        const wobble = Math.sin(y * freqA + phase) * ampA + Math.sin(y * freqB + phase * 0.62) * ampB;
+        const xx = baseX + driftX + wobble;
+        d += `L ${xx.toFixed(2)} ${y.toFixed(2)} `;
+      }
+      return d;
+    }
+
+    let t0 = performance.now();
+    function frame(now) {
+      const t = (now - t0) / 1000;
+      const phase = t * 0.6;
+      const driftX = -(t * 16) % 320; // right-to-left movement
+
+      for (let i = 0; i < paths.length; i++) {
+        paths[i].setAttribute('d', buildPath(bases[i], phase, driftX));
+      }
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

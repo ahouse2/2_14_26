@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import DocumentUploadZone from '../components/DocumentUploadZone';
-import { FolderUploadZone } from '../components/FolderUploadZone';
+import { FolderUploadZone, type FolderUploadEntry } from '../components/FolderUploadZone';
 import { IngestionPipelinePanel } from '../components/IngestionPipelinePanel';
 import {
   completeFileUpload,
@@ -12,6 +13,8 @@ import {
   type FolderUploadStartResponse,
   type IngestionStatusResponse,
 } from '../services/document_api';
+import { createWorkflowRun } from '@/services/workflow_api';
+import { runGraphAutomation } from '@/services/graph_api';
 
 interface UploadedDocument {
   job_id: string;
@@ -22,12 +25,54 @@ interface UploadedDocument {
   pipeline_result: string[];
 }
 
+const DEFAULT_SEED_NODES = [
+  { id: 'timeline-anchor', type: 'Event', properties: { label: 'Primary Incident Anchor', priority: 'high' } },
+];
+
+const DEFAULT_SEED_EDGES = [
+  { source: 'timeline-anchor', target: 'timeline-anchor', type: 'RELATED_TO', properties: { source: 'automation_bootstrap' } },
+];
+
+function parseJsonArrayInput(raw: string): Array<Record<string, unknown>> {
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  const parsed = JSON.parse(trimmed);
+  if (!Array.isArray(parsed)) {
+    throw new Error('Expected a JSON array.');
+  }
+  return parsed.filter((value): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value));
+}
+
+const WORKFLOW_AUTORUN_PHASES = [
+  'ingestion',
+  'preprocess',
+  'forensics',
+  'parsing_chunking',
+  'indexing',
+  'fact_extraction',
+  'timeline',
+  'legal_theories',
+  'strategy',
+  'drafting',
+  'qa_review',
+];
+
 const UploadEvidencePage: React.FC = () => {
-  const [caseId, setCaseId] = useState('default-case-id'); // Placeholder for case ID
+  const [caseId, setCaseId] = useState('default');
   const [uploadedDocuments, setUploadedDocuments] = useState<UploadedDocument[]>([]);
   const [folderSession, setFolderSession] = useState<FolderUploadStartResponse | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [activeJobStatus, setActiveJobStatus] = useState<IngestionStatusResponse | null>(null);
+  const [autoWorkflowSourceJobId, setAutoWorkflowSourceJobId] = useState<string | null>(null);
+  const [autoWorkflowState, setAutoWorkflowState] = useState<'idle' | 'starting' | 'started' | 'error'>('idle');
+  const [autoWorkflowRunId, setAutoWorkflowRunId] = useState<string | null>(null);
+  const [graphAutomationState, setGraphAutomationState] = useState<'idle' | 'running' | 'done' | 'error'>('idle');
+  const [graphAutomationSummary, setGraphAutomationSummary] = useState<string | null>(null);
+  const [seedNodesJson, setSeedNodesJson] = useState<string>(JSON.stringify(DEFAULT_SEED_NODES, null, 2));
+  const [seedEdgesJson, setSeedEdgesJson] = useState<string>(JSON.stringify(DEFAULT_SEED_EDGES, null, 2));
+  const [communicationProtocol, setCommunicationProtocol] = useState<'handoff' | 'broadcast' | 'consensus'>('handoff');
+  const [orchestrationProtocol, setOrchestrationProtocol] = useState<'hierarchical' | 'mesh' | 'pipeline'>('hierarchical');
+  const [clusteringMode, setClusteringMode] = useState<'community' | 'density' | 'hybrid'>('community');
   const [folderProgress, setFolderProgress] = useState<{
     status: 'idle' | 'uploading' | 'complete' | 'error';
     totalFiles: number;
@@ -38,29 +83,44 @@ const UploadEvidencePage: React.FC = () => {
 
   const handleUploadSuccess = (response: any) => {
     setActiveJobId(response.data.job_id);
-    setUploadedDocuments((prevDocs) => [...prevDocs, {
-      job_id: response.data.job_id,
-      doc_id: response.data.doc_id,
-      file_name: response.data.file_name,
-      doc_type: response.data.doc_type,
-      ingestion_status: response.data.ingestion_status,
-      pipeline_result: response.data.pipeline_result,
-    }]);
+    setUploadedDocuments((prevDocs) => [
+      ...prevDocs,
+      {
+        job_id: response.data.job_id,
+        doc_id: response.data.doc_id,
+        file_name: response.data.file_name,
+        doc_type: response.data.doc_type,
+        ingestion_status: response.data.ingestion_status,
+        pipeline_result: response.data.pipeline_result,
+      },
+    ]);
     setMessage({ type: 'success', text: response.message });
   };
 
   const handleUploadError = (error: any) => {
     console.error('Upload error:', error);
-    setMessage({ type: 'error', text: `Upload failed: ${error.response?.data?.detail || error.message}` });
+    const detail = error.response?.data?.detail || error.message;
+    if (typeof detail === 'string' && (detail.includes('Client certificate required') || detail.includes('Bearer token required'))) {
+      setMessage({
+        type: 'error',
+        text: 'Upload blocked by security gateway. Restart backend with SECURITY_ENFORCE_AUTH=false for local operational mode.',
+      });
+      return;
+    }
+    setMessage({ type: 'error', text: `Upload failed: ${detail}` });
   };
 
   const handleFolderStart = async (
     folderName: string,
     docType: 'my_documents' | 'opposition_documents',
-    files: FileList
+    files: FolderUploadEntry[]
   ) => {
     try {
-      const response = await startFolderUpload(folderName, docType);
+      if (!files.length) {
+        setMessage({ type: 'error', text: 'No files detected. Drag a folder, or choose one from Finder.' });
+        return;
+      }
+      const response = await startFolderUpload(folderName, docType, caseId.trim() || undefined);
       setFolderSession(response);
       setCaseId(response.case_id);
       setFolderProgress({
@@ -70,20 +130,14 @@ const UploadEvidencePage: React.FC = () => {
       });
       setMessage({ type: 'success', text: `Folder session started for ${folderName}` });
 
-      const fileList = Array.from(files);
-      for (const file of fileList) {
-        const relativePath =
-          (file as unknown as { webkitRelativePath?: string }).webkitRelativePath ||
-          file.name;
+      for (const entry of files) {
+        const file = entry.file;
+        const relativePath = entry.relativePath || file.name;
         setFolderProgress((prev) => ({
           ...prev,
           currentFile: relativePath,
         }));
-        const fileSession = await startFileUpload(
-          response.folder_id,
-          relativePath,
-          file.size
-        );
+        const fileSession = await startFileUpload(response.folder_id, relativePath, file.size);
         const chunkSize = fileSession.chunk_size || response.chunk_size;
         let offset = 0;
         let chunkIndex = 0;
@@ -102,10 +156,15 @@ const UploadEvidencePage: React.FC = () => {
 
       const ingestion = await completeFolderUpload(response.folder_id);
       setActiveJobId(ingestion.job_id);
-      setActiveJobStatus(ingestion);
+      setActiveJobStatus(null);
+      setAutoWorkflowSourceJobId(ingestion.job_id);
+      setAutoWorkflowState('idle');
+      setAutoWorkflowRunId(null);
+      setGraphAutomationState('idle');
+      setGraphAutomationSummary(null);
       setMessage({
         type: 'success',
-        text: `Folder upload complete. Ingestion job ${ingestion.job_id} queued.`,
+        text: `Folder upload complete. Ingestion job ${ingestion.job_id} queued. Graph automation + full workflow will auto-start after ingestion succeeds.`,
       });
       setFolderProgress((prev) => ({ ...prev, status: 'complete' }));
     } catch (error: any) {
@@ -129,8 +188,69 @@ const UploadEvidencePage: React.FC = () => {
   }, [activeJobId]);
 
   useEffect(() => {
-    const activeJobs = uploadedDocuments.filter((doc) =>
-      doc.ingestion_status === 'queued' || doc.ingestion_status === 'running'
+    if (!activeJobId || !activeJobStatus) return;
+    if (autoWorkflowSourceJobId !== activeJobId) return;
+    if (activeJobStatus.status !== 'succeeded') return;
+    if (autoWorkflowState !== 'idle') return;
+
+    let cancelled = false;
+    setAutoWorkflowState('starting');
+    setGraphAutomationState('running');
+    setGraphAutomationSummary(null);
+    void (async () => {
+      try {
+        const seedNodes = parseJsonArrayInput(seedNodesJson);
+        const seedEdges = parseJsonArrayInput(seedEdgesJson);
+        const graphRun = await runGraphAutomation({
+          caseId,
+          focusQuery: 'Promote extracted facts into clustered graph lanes, derive timeline anchors, and surface legal theory signals.',
+          refineIterations: 3,
+          runPipeline: false,
+          communicationProtocol,
+          orchestrationProtocol,
+          clusteringMode,
+          seedNodes,
+          seedEdges,
+        });
+        if (cancelled) return;
+        const communityCount = Array.isArray((graphRun.community_summary as { communities?: unknown[] })?.communities)
+          ? ((graphRun.community_summary as { communities?: unknown[] }).communities?.length ?? 0)
+          : 0;
+        const timelineCount = Number((graphRun.timeline_preview as { event_count?: number })?.event_count ?? 0);
+        const seededNodes = Number((graphRun.seeded_graph as { nodes_upserted?: number })?.nodes_upserted ?? 0);
+        const seededEdges = Number((graphRun.seeded_graph as { edges_upserted?: number })?.edges_upserted ?? 0);
+        setGraphAutomationState('done');
+        setGraphAutomationSummary(
+          `Graph automation complete: ${communityCount} clusters, ${timelineCount} timeline events, seeded ${seededNodes} node(s)/${seededEdges} edge(s).`
+        );
+
+        const run = await createWorkflowRun(caseId, WORKFLOW_AUTORUN_PHASES);
+        if (cancelled) return;
+        setAutoWorkflowRunId(run.run_id);
+        setAutoWorkflowState('started');
+        setMessage({
+          type: 'success',
+          text: `Ingestion complete. Graph automation + end-to-end workflow started (${run.run_id}).`,
+        });
+      } catch (error: any) {
+        if (cancelled) return;
+        setGraphAutomationState('error');
+        setAutoWorkflowState('error');
+        setMessage({
+          type: 'error',
+          text: `Ingestion completed, but automation/workflow start failed: ${error?.message || 'invalid automation JSON or unknown error'}`,
+        });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeJobId, activeJobStatus, autoWorkflowSourceJobId, autoWorkflowState, caseId]);
+
+  useEffect(() => {
+    const activeJobs = uploadedDocuments.filter(
+      (doc) => doc.ingestion_status === 'queued' || doc.ingestion_status === 'running'
     );
     if (activeJobs.length === 0) return;
 
@@ -141,9 +261,7 @@ const UploadEvidencePage: React.FC = () => {
             const status = await getIngestionStatus(doc.job_id);
             setUploadedDocuments((prevDocs) =>
               prevDocs.map((prevDoc) =>
-                prevDoc.job_id === doc.job_id
-                  ? { ...prevDoc, ingestion_status: status.status }
-                  : prevDoc
+                prevDoc.job_id === doc.job_id ? { ...prevDoc, ingestion_status: status.status } : prevDoc
               )
             );
           } catch (error) {
@@ -157,59 +275,139 @@ const UploadEvidencePage: React.FC = () => {
   }, [uploadedDocuments]);
 
   return (
-    <div className="container mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-4">Upload Evidence</h1>
+    <section className="panel-shell upload-page">
+      <header>
+        <h2>Upload Evidence</h2>
+        <p className="panel-subtitle">Upload files or folders and launch full ingestion + workflow automation in one pass.</p>
+      </header>
 
       {message && (
-        <div className={`p-3 mb-4 rounded-md ${message.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+        <p className={`status-banner ${message.type === 'success' ? 'status-banner--success' : 'status-banner--error'}`}>
           {message.text}
-        </div>
+        </p>
       )}
 
-      <div className="mb-4">
-        <label htmlFor="caseId" className="block text-sm font-medium text-gray-700">Case ID:</label>
-        <input
-          type="text"
-          id="caseId"
-          className="mt-1 block w-full pl-3 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-          value={caseId}
-          onChange={(e) => setCaseId(e.target.value)}
-        />
-        {folderSession && (
-          <p className="mt-2 text-xs text-gray-500">
-            Auto-created case from folder upload: {folderSession.case_id}
-          </p>
-        )}
-      </div>
-
-      <DocumentUploadZone
-        caseId={caseId}
-        onUploadSuccess={handleUploadSuccess}
-        onUploadError={handleUploadError}
-      />
-
-      <div className="mt-6">
-        <FolderUploadZone onFolderStart={handleFolderStart} />
-        {folderProgress.status !== 'idle' && (
-          <div className="mt-4 rounded-md border border-gray-200 bg-white p-3 text-sm">
-            <p className="font-medium">Folder Upload Status</p>
-            <p className="text-gray-600">
-              {folderProgress.uploadedFiles}/{folderProgress.totalFiles} files uploaded
-            </p>
-            {folderProgress.currentFile && (
-              <p className="text-gray-500">Current: {folderProgress.currentFile}</p>
-            )}
-            {folderProgress.status === 'complete' && (
-              <p className="text-green-700 mt-1">Upload complete. Ingestion started.</p>
-            )}
-            {folderProgress.status === 'error' && (
-              <p className="text-red-600 mt-1">Upload encountered an error.</p>
-            )}
+      <div className="upload-grid">
+        <article className="upload-zone">
+          <div className="status-card">
+            <p>Quick Start</p>
+            <ul>
+              <li>1. Set your case ID (or keep <strong>default</strong>).</li>
+              <li>2. Use <strong>Upload Folder</strong> for full-case intake (recommended), or <strong>Single File Intake</strong> for one doc.</li>
+              <li>3. Once ingestion succeeds, graph automation (seed nodes/edges + Cypher + clustering) runs, then workflow auto-starts.</li>
+            </ul>
           </div>
-        )}
+          <div className="field-group">
+            <label htmlFor="caseId">Case ID</label>
+            <input
+              type="text"
+              id="caseId"
+              className="input-cinematic"
+              value={caseId}
+              onChange={(e) => setCaseId(e.target.value)}
+            />
+            {folderSession && <small>Folder session case ID: {folderSession.case_id}</small>}
+          </div>
+          <DocumentUploadZone
+            caseId={caseId}
+            onUploadSuccess={handleUploadSuccess}
+            onUploadError={handleUploadError}
+            onFolderDetected={handleFolderStart}
+          />
+          <section className="upload-zone" aria-label="Automation profile">
+            <header className="upload-folder__header">
+              <h3>Automation Profile</h3>
+              <p>Optional advanced controls for graph bootstrapping and swarm orchestration mode.</p>
+            </header>
+            <div className="upload-grid" style={{ gap: '0.9rem' }}>
+              <div className="field-group">
+                <label htmlFor="commProtocol">Communication Protocol</label>
+                <select
+                  id="commProtocol"
+                  className="input-cinematic"
+                  value={communicationProtocol}
+                  onChange={(event) => setCommunicationProtocol(event.target.value as 'handoff' | 'broadcast' | 'consensus')}
+                >
+                  <option value="handoff">Handoff</option>
+                  <option value="broadcast">Broadcast</option>
+                  <option value="consensus">Consensus</option>
+                </select>
+              </div>
+              <div className="field-group">
+                <label htmlFor="orchProtocol">Orchestration Protocol</label>
+                <select
+                  id="orchProtocol"
+                  className="input-cinematic"
+                  value={orchestrationProtocol}
+                  onChange={(event) => setOrchestrationProtocol(event.target.value as 'hierarchical' | 'mesh' | 'pipeline')}
+                >
+                  <option value="hierarchical">Hierarchical</option>
+                  <option value="mesh">Mesh</option>
+                  <option value="pipeline">Pipeline</option>
+                </select>
+              </div>
+              <div className="field-group">
+                <label htmlFor="clusterMode">Clustering Mode</label>
+                <select
+                  id="clusterMode"
+                  className="input-cinematic"
+                  value={clusteringMode}
+                  onChange={(event) => setClusteringMode(event.target.value as 'community' | 'density' | 'hybrid')}
+                >
+                  <option value="community">Community</option>
+                  <option value="density">Density</option>
+                  <option value="hybrid">Hybrid</option>
+                </select>
+              </div>
+            </div>
+            <div className="field-group">
+              <label htmlFor="seedNodesJson">Seed Nodes (JSON array)</label>
+              <textarea
+                id="seedNodesJson"
+                className="input-cinematic"
+                rows={6}
+                value={seedNodesJson}
+                onChange={(event) => setSeedNodesJson(event.target.value)}
+              />
+            </div>
+            <div className="field-group">
+              <label htmlFor="seedEdgesJson">Seed Edges (JSON array)</label>
+              <textarea
+                id="seedEdgesJson"
+                className="input-cinematic"
+                rows={6}
+                value={seedEdgesJson}
+                onChange={(event) => setSeedEdgesJson(event.target.value)}
+              />
+            </div>
+          </section>
+        </article>
+
+        <aside className="upload-folder">
+          <FolderUploadZone onFolderStart={handleFolderStart} />
+          {folderProgress.status !== 'idle' && (
+            <div className="status-card">
+              <p>Folder Upload Status</p>
+              <ul>
+                <li>
+                  Files uploaded: {folderProgress.uploadedFiles}/{folderProgress.totalFiles}
+                </li>
+                {folderProgress.currentFile && <li>Current file: {folderProgress.currentFile}</li>}
+                {folderProgress.status === 'complete' && <li>Upload complete. Ingestion started.</li>}
+                {folderProgress.status === 'error' && <li>Upload encountered an error.</li>}
+                {graphAutomationState === 'running' && <li>Running graph automation (Cypher + clustering)...</li>}
+                {graphAutomationState === 'done' && graphAutomationSummary && <li>{graphAutomationSummary}</li>}
+                {graphAutomationState === 'error' && <li>Graph automation failed. Continue from Graph Explorer automation panel.</li>}
+                {autoWorkflowState === 'starting' && <li>Ingestion complete. Launching downstream workflow...</li>}
+                {autoWorkflowState === 'started' && autoWorkflowRunId && <li>Workflow auto-run started: {autoWorkflowRunId}</li>}
+                {autoWorkflowState === 'error' && <li>Workflow auto-run failed. Continue from Workflow Flight Deck.</li>}
+              </ul>
+            </div>
+          )}
+        </aside>
       </div>
 
-      <div className="mt-6">
+      <div className="upload-zone">
         <IngestionPipelinePanel
           jobId={activeJobId}
           jobStatus={activeJobStatus}
@@ -217,40 +415,54 @@ const UploadEvidencePage: React.FC = () => {
         />
       </div>
 
-      <h2 className="text-xl font-bold mt-8 mb-4">Uploaded Documents</h2>
-      {
-        uploadedDocuments.length === 0 ? (
+      <section className="upload-zone">
+        <header className="upload-folder__header">
+          <h3>Uploaded Documents</h3>
+          <p>Live ledger of ingested files and pipeline outcomes.</p>
+        </header>
+        {uploadedDocuments.length === 0 ? (
           <p>No documents uploaded yet.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+          <div className="data-table">
+            <table>
+              <thead>
                 <tr>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">File Name</th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Categories</th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Doc ID</th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Job ID</th>
+                  <th scope="col">File Name</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Categories</th>
+                  <th scope="col">Doc ID</th>
+                  <th scope="col">Job ID</th>
+                  <th scope="col">Actions</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody>
                 {uploadedDocuments.map((doc) => (
                   <tr key={doc.doc_id}>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{doc.file_name}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{doc.doc_type.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{doc.ingestion_status}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{doc.pipeline_result.join(', ')}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{doc.doc_id}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{doc.job_id}</td>
+                    <td>{doc.file_name}</td>
+                    <td>{doc.doc_type.replace('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())}</td>
+                    <td>{doc.ingestion_status}</td>
+                    <td>{doc.pipeline_result.join(', ') || '—'}</td>
+                    <td>{doc.doc_id}</td>
+                    <td>{doc.job_id}</td>
+                    <td>
+                      <div className="button-cluster">
+                        <Link className="btn-cinematic btn-cinematic--small" to={`/forensics/${caseId}/${doc.doc_type}/${doc.doc_id}`}>
+                          Forensics
+                        </Link>
+                        <Link className="btn-cinematic btn-cinematic--small" to="/graph">
+                          Graph
+                        </Link>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        )
-      }
-    </div>
+        )}
+      </section>
+    </section>
   );
 };
 

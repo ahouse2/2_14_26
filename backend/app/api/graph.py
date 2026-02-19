@@ -14,6 +14,9 @@ from ..models.api import (
 )
 from ..config import get_settings
 from ..services.graph import GraphService, get_graph_service
+from ..services.supabase_client import SupabaseService
+from ..services.timeline import TimelineService, get_timeline_service
+from ..services.workflow_runs import WorkflowRunService, get_workflow_run_service
 from ..security.authz import Principal
 from ..security.dependencies import (
     authorize_graph_read,
@@ -23,6 +26,8 @@ router = APIRouter()
 settings = get_settings()
 SNAPSHOT_DIR = settings.workflow_storage_path / "graph_snapshots"
 SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
+AUTOMATION_RUN_DIR = settings.workflow_storage_path / "graph_automation_runs"
+AUTOMATION_RUN_DIR.mkdir(parents=True, exist_ok=True)
 
 
 class GraphQueryRequest(BaseModel):
@@ -77,6 +82,52 @@ class GraphFactExtractionResponse(BaseModel):
     case_id: str | None = None
     total: int
     facts: List[GraphFactModel]
+
+
+class GraphAutomationRequest(BaseModel):
+    case_id: str | None = None
+    focus_query: str | None = Field(
+        default="Find high-risk contradictions tied to key exhibits and witness statements."
+    )
+    cypher_queries: List[str] = Field(default_factory=list)
+    cypher_parameters: Dict[str, Any] = Field(default_factory=dict)
+    max_records: int = Field(default=50, ge=10, le=500)
+    refine_iterations: int = Field(default=2, ge=1, le=8)
+    run_pipeline: bool = True
+    pipeline_phases: List[str] = Field(
+        default_factory=lambda: ["fact_extraction", "timeline", "legal_theories", "strategy"]
+    )
+    communication_protocol: str = Field(default="handoff")
+    orchestration_protocol: str = Field(default="hierarchical")
+    clustering_mode: str = Field(default="community")
+    seed_nodes: List[Dict[str, Any]] = Field(default_factory=list)
+    seed_edges: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class GraphAutomationResponse(BaseModel):
+    case_id: str
+    executed_queries: List[Dict[str, Any]]
+    community_summary: Dict[str, Any]
+    refinement_passes: List[Dict[str, int]]
+    fact_extraction: Dict[str, Any]
+    timeline_preview: Dict[str, Any]
+    legal_theory_brief: Dict[str, Any]
+    strategy_brief: Dict[str, Any]
+    seeded_graph: Dict[str, Any]
+    automation_profile: Dict[str, Any]
+    workflow_run: Dict[str, Any] | None = None
+
+
+class GraphAutomationRunRecord(BaseModel):
+    run_id: str
+    case_id: str
+    created_at: str
+    focus_query: str | None = None
+    summary: Dict[str, Any]
+
+
+class GraphAutomationRunListResponse(BaseModel):
+    runs: List[GraphAutomationRunRecord]
 
 
 async def _resolve_graph_principal(request: Request) -> Principal:
@@ -157,6 +208,30 @@ def _build_neighbor_response(nodes, edges) -> GraphNeighborResponse:
 
 def _snapshot_path(snapshot_id: str) -> Path:
     return SNAPSHOT_DIR / f"{snapshot_id}.json"
+
+
+def _automation_run_path(run_id: str) -> Path:
+    return AUTOMATION_RUN_DIR / f"{run_id}.json"
+
+
+def _write_automation_run(payload: Dict[str, Any]) -> None:
+    run_id = str(payload.get("run_id") or "").strip()
+    if not run_id:
+        return
+    _automation_run_path(run_id).write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
+def _persist_automation_run_supabase(payload: Dict[str, Any]) -> None:
+    if not settings.use_supabase_storage:
+        return
+    client = SupabaseService.get_service_role_client() or SupabaseService.get_client()
+    if client is None:
+        return
+    try:
+        client.table("graph_automation_runs").upsert(payload).execute()
+    except Exception:
+        # Best-effort persistence. Local JSON record remains authoritative for runtime.
+        return
 
 
 def _snapshot_payload(case_id: str | None, service: GraphService) -> Dict[str, Any]:
@@ -363,3 +438,186 @@ def diff_graph_snapshots(
         edges_added=len(right_edges - left_edges),
         edges_removed=len(left_edges - right_edges),
     )
+
+
+@router.post("/graph/automation/run", response_model=GraphAutomationResponse)
+def run_graph_automation(
+    request: GraphAutomationRequest,
+    _principal: Principal = Depends(_resolve_graph_principal),
+    service: GraphService = Depends(get_graph_service),
+    timeline_service: TimelineService = Depends(get_timeline_service),
+    workflow_service: WorkflowRunService = Depends(get_workflow_run_service),
+) -> GraphAutomationResponse:
+    case_id = (request.case_id or "default").strip() or "default"
+    run_id = datetime.now(timezone.utc).strftime("graph-auto-%Y%m%d%H%M%S%f")
+    queries = [item.strip() for item in request.cypher_queries if item and item.strip()]
+    executed_queries: List[Dict[str, Any]] = []
+    warnings: List[str] = []
+    seeded_nodes_count = 0
+    seeded_edges_count = 0
+
+    if request.seed_nodes:
+        try:
+            service.upsert_nodes(request.seed_nodes)
+            seeded_nodes_count = len(request.seed_nodes)
+        except Exception as exc:
+            warnings.append(f"seed_nodes_failed: {exc}")
+    if request.seed_edges:
+        try:
+            service.upsert_relations(request.seed_edges)
+            seeded_edges_count = len(request.seed_edges)
+        except Exception as exc:
+            warnings.append(f"seed_edges_failed: {exc}")
+
+    if not queries and request.focus_query:
+        generated = service.text_to_cypher(request.focus_query.strip())
+        if generated.cypher:
+            queries.append(generated.cypher)
+        warnings.extend(generated.warnings)
+
+    if not queries:
+        queries = ["MATCH (n) RETURN n LIMIT 25"]
+
+    for index, query in enumerate(queries):
+        question = request.focus_query or f"Automation query {index + 1}"
+        try:
+            result = service.execute_agent_cypher(
+                question=question,
+                cypher=query,
+                parameters=request.cypher_parameters,
+                sandbox=True,
+                limit=request.max_records,
+            )
+            payload = result.to_dict()
+            if warnings:
+                payload.setdefault("warnings", [])
+                payload["warnings"] = list({*payload["warnings"], *warnings})
+            executed_queries.append(payload)
+        except Exception as exc:
+            executed_queries.append(
+                {
+                    "question": question,
+                    "cypher": query,
+                    "records": [],
+                    "summary": {"error": str(exc)},
+                    "documents": [],
+                    "evidence_nodes": [],
+                    "warnings": warnings,
+                }
+            )
+
+    community = service.compute_community_summary().to_dict()
+
+    refinement_passes: List[Dict[str, int]] = []
+    for _ in range(request.refine_iterations):
+        refinement_passes.append(service.refine_schema(max_new_edges=10))
+
+    overview = service.overview(limit=300, case_id=case_id)
+    fact_count = len(list(overview.edges.values()))
+    timeline_result = timeline_service.list_events(limit=25)
+    timeline_preview = {
+        "event_count": len(timeline_result.events),
+        "next_cursor": timeline_result.next_cursor,
+        "highlights": [event.title for event in timeline_result.events[:5]],
+    }
+    strategy = service.synthesize_strategy_brief(limit=6).to_dict()
+
+    workflow_run: Dict[str, Any] | None = None
+    if request.run_pipeline:
+        requested = [phase.strip().lower() for phase in request.pipeline_phases if phase]
+        workflow_state = workflow_service.create_run(case_id, requested)
+        workflow_run = {
+            "run_id": workflow_state.get("run_id"),
+            "status": workflow_state.get("status"),
+            "requested_phases": workflow_state.get("requested_phases", []),
+        }
+
+    response = GraphAutomationResponse(
+        case_id=case_id,
+        executed_queries=executed_queries,
+        community_summary=community,
+        refinement_passes=refinement_passes,
+        fact_extraction={
+            "edge_fact_candidates": fact_count,
+            "query_documents": sorted(
+                {
+                    doc
+                    for query in executed_queries
+                    for doc in (query.get("documents") or [])
+                    if doc
+                }
+            ),
+        },
+        timeline_preview=timeline_preview,
+        legal_theory_brief={
+            "summary": strategy.get("summary"),
+            "argument_count": len(strategy.get("argument_map", [])),
+            "contradiction_count": len(strategy.get("contradictions", [])),
+        },
+        strategy_brief={
+            "leverage_points": strategy.get("leverage_points", []),
+            "focus_nodes": strategy.get("focus_nodes", []),
+        },
+        seeded_graph={
+            "nodes_upserted": seeded_nodes_count,
+            "edges_upserted": seeded_edges_count,
+        },
+        automation_profile={
+            "communication_protocol": request.communication_protocol,
+            "orchestration_protocol": request.orchestration_protocol,
+            "clustering_mode": request.clustering_mode,
+        },
+        workflow_run=workflow_run,
+    )
+    run_summary = {
+        "executed_queries": len(executed_queries),
+        "community_count": len(community.get("communities", [])),
+        "refinement_iterations": len(refinement_passes),
+        "timeline_events": timeline_preview.get("event_count", 0),
+        "seeded_nodes": seeded_nodes_count,
+        "seeded_edges": seeded_edges_count,
+        "communication_protocol": request.communication_protocol,
+        "orchestration_protocol": request.orchestration_protocol,
+        "clustering_mode": request.clustering_mode,
+        "workflow_run_id": workflow_run.get("run_id") if workflow_run else None,
+    }
+    run_payload = {
+        "run_id": run_id,
+        "case_id": case_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "focus_query": request.focus_query,
+        "summary": run_summary,
+        "result": response.model_dump(),
+    }
+    _write_automation_run(run_payload)
+    _persist_automation_run_supabase(run_payload)
+    return response
+
+
+@router.get("/graph/automation/runs", response_model=GraphAutomationRunListResponse)
+def list_graph_automation_runs(
+    case_id: str | None = None,
+    limit: int = Query(default=20, ge=1, le=100),
+    _principal: Principal = Depends(_resolve_graph_principal),
+) -> GraphAutomationRunListResponse:
+    rows: List[GraphAutomationRunRecord] = []
+    for path in sorted(AUTOMATION_RUN_DIR.glob("*.json"), reverse=True):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        payload_case_id = str(payload.get("case_id") or "").strip()
+        if case_id and payload_case_id != case_id:
+            continue
+        rows.append(
+            GraphAutomationRunRecord(
+                run_id=str(payload.get("run_id") or path.stem),
+                case_id=payload_case_id or "default",
+                created_at=str(payload.get("created_at") or ""),
+                focus_query=(str(payload.get("focus_query")) if payload.get("focus_query") is not None else None),
+                summary=dict(payload.get("summary") or {}),
+            )
+        )
+        if len(rows) >= limit:
+            break
+    return GraphAutomationRunListResponse(runs=rows)

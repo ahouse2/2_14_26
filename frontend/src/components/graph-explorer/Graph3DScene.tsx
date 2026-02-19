@@ -55,10 +55,10 @@ const Node: React.FC<{
 
   const getColor = (cluster: string) => {
     switch (cluster) {
-      case 'evidence': return '#18cafe'
-      case 'person': return '#946aff'
-      case 'document': return '#ffd65a'
-      default: return '#18cafe'
+      case 'evidence': return '#e8e8e8'
+      case 'person': return '#cfcfcf'
+      case 'document': return '#ffffff'
+      default: return '#d8d8d8'
     }
   }
 
@@ -182,14 +182,14 @@ const Graph3DScene: React.FC<Graph3DSceneProps> = ({
         dpr={[1, 1.5]}
       >
         <ambientLight intensity={0.5} />
-        <pointLight position={[10, 10, 10]} intensity={1} color="#18cafe" />
-        <pointLight position={[-10, -10, -10]} intensity={1} color="#946aff" />
+        <pointLight position={[10, 10, 10]} intensity={0.86} color="#f2f2f2" />
+        <pointLight position={[-10, -10, -10]} intensity={0.76} color="#b8b8b8" />
         {cinematicMode && <fog attach="fog" args={["#070b12", 6, 16]} />}
         
         {/* Visual effects */}
         <EffectComposer>
           <Bloom 
-            intensity={cinematicMode ? 0.68 : 0.45} 
+            intensity={cinematicMode ? 0.56 : 0.36} 
             luminanceThreshold={0.2} 
             luminanceSmoothing={0.9} 
             height={300}

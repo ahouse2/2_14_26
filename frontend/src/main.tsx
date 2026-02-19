@@ -4,7 +4,6 @@ import { App } from './App';
 import { SettingsProvider } from './context/SettingsContext';
 import { QueryProvider } from './context/QueryContext';
 import { ScenarioProvider } from './context/ScenarioContext';
-import { DevTeamProvider } from './context/DevTeamContext';
 import { ActiveCaseProvider } from './context/ActiveCaseContext';
 import './styles/index.css';
 import { registerServiceWorker } from './utils/serviceWorkerRegistration';
@@ -17,20 +16,26 @@ import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
 import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
 
-const exporter = new OTLPTraceExporter({
-  url: 'http://localhost:4318/v1/traces', // OTLP HTTP endpoint for traces
-});
+const otelEnabled = String(import.meta.env.VITE_OTEL_ENABLED ?? '').toLowerCase() === 'true';
+const otelEndpoint = String(import.meta.env.VITE_OTEL_ENDPOINT ?? 'http://localhost:4318/v1/traces');
 
-const provider = new WebTracerProvider();
-provider.addSpanProcessor(new SimpleSpanProcessor(exporter));
-provider.register();
+if (otelEnabled && typeof window !== 'undefined') {
+  try {
+    const exporter = new OTLPTraceExporter({ url: otelEndpoint });
+    const provider = new WebTracerProvider();
+    provider.addSpanProcessor(new SimpleSpanProcessor(exporter));
+    provider.register();
 
-registerInstrumentations({
-  instrumentations: [
-    new FetchInstrumentation(),
-    new XMLHttpRequestInstrumentation(),
-  ],
-});
+    registerInstrumentations({
+      instrumentations: [
+        new FetchInstrumentation(),
+        new XMLHttpRequestInstrumentation(),
+      ],
+    });
+  } catch (error) {
+    console.warn('OpenTelemetry init skipped:', error);
+  }
+}
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -43,9 +48,7 @@ ReactDOM.createRoot(rootElement).render(
       <QueryProvider>
         <ActiveCaseProvider>
           <ScenarioProvider>
-            <DevTeamProvider>
-              <App />
-            </DevTeamProvider>
+            <App />
           </ScenarioProvider>
         </ActiveCaseProvider>
       </QueryProvider>

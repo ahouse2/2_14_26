@@ -22,36 +22,6 @@ interface Case {
   id: string;
 }
 
-const DEMO_CASES: Case[] = [
-  { id: 'Case Alpha' },
-  { id: 'Case Delta' },
-  { id: 'Case Orion' },
-];
-
-const DEMO_EVIDENCE: Record<string, Evidence[]> = {
-  'Case Alpha': [
-    { id: 'alpha-1', name: 'Exhibit A - Surveillance Still', type: 'image', url: 'https://via.placeholder.com/1200x720.png?text=Exhibit+A' },
-    { id: 'alpha-2', name: 'Exhibit B - Contract PDF', type: 'pdf', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
-  ],
-  'Case Delta': [
-    { id: 'delta-1', name: 'Exhibit D - Courtroom Clip', type: 'video', url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm' },
-  ],
-  'Case Orion': [
-    { id: 'orion-1', name: 'Exhibit O - Chain of Custody', type: 'my_documents', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
-  ],
-};
-
-const DEMO_BINDERS: EvidenceBinder[] = [
-  {
-    id: 'demo-binder-1',
-    name: 'Trial Binder - Alpha',
-    description: 'Primary exhibits and demonstratives for Case Alpha.',
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    items: [],
-  },
-];
-
 const NOTE_TEMPLATES = [
   'Foundation cue: establish custody + authenticity before publishing.',
   'Narrative cue: anchor this exhibit to timeline milestone and witness sequence.',
@@ -89,7 +59,6 @@ export default function InCourtPresentationPage() {
   const [selectedEvidenceCitations, setSelectedEvidenceCitations] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [demoMode, setDemoMode] = useState(false);
 
   const [binders, setBinders] = useState<EvidenceBinder[]>([]);
   const [selectedBinderId, setSelectedBinderId] = useState<string | null>(null);
@@ -152,23 +121,13 @@ export default function InCourtPresentationPage() {
       }
       setCases(Array.isArray(data) ? data : []);
     } catch (err: any) {
-      if (isNonJsonResponse(err)) {
-        setDemoMode(true);
-        setCases(DEMO_CASES);
-        setSelectedCase(DEMO_CASES[0] ?? null);
-        return;
-      }
-      setError(err.message);
+      setError(err?.message ?? "Unable to load data.");
     } finally {
       setIsLoading(false);
     }
   };
 
   const fetchEvidence = async (caseId: string) => {
-    if (demoMode) {
-      setEvidence(DEMO_EVIDENCE[caseId] ?? []);
-      return;
-    }
     setIsLoading(true);
     setError(null);
     try {
@@ -188,12 +147,7 @@ export default function InCourtPresentationPage() {
       }
       setEvidence(Array.isArray(data) ? data : []);
     } catch (err: any) {
-      if (isNonJsonResponse(err)) {
-        setDemoMode(true);
-        setEvidence(DEMO_EVIDENCE[caseId] ?? []);
-        return;
-      }
-      setError(err.message);
+      setError(err?.message ?? "Unable to load data.");
     } finally {
       setIsLoading(false);
     }
@@ -209,9 +163,9 @@ export default function InCourtPresentationPage() {
         setSelectedBinderId(data[0].id);
       }
     } catch (err: any) {
-      setBinders(DEMO_BINDERS);
-      setSelectedBinderId(DEMO_BINDERS[0].id);
-      setBinderError(err?.message ?? 'Unable to load binders. Showing demo data.');
+      setBinders([]);
+      setSelectedBinderId(null);
+      setBinderError(err?.message ?? "Unable to load binders.");
     } finally {
       setBinderLoading(false);
     }
@@ -528,7 +482,7 @@ export default function InCourtPresentationPage() {
         <div className="presentation-hud__card">
           <span className="hud-label">Active Case</span>
           <strong>{selectedCase?.id ?? 'Awaiting case'}</strong>
-          <span className="hud-meta">{demoMode ? 'Demo lineup' : 'Live case workspace'}</span>
+          <span className="hud-meta">Live case workspace</span>
         </div>
         <div className="presentation-hud__card">
           <span className="hud-label">Next Exhibit</span>
@@ -555,9 +509,6 @@ export default function InCourtPresentationPage() {
         <aside className="presentation-binders">
           <div className="presentation-card">
             <h3>Case Lineup</h3>
-            {demoMode && (
-              <p className="text-xs uppercase tracking-[0.4em] text-accent-gold mt-2">Demo cases</p>
-            )}
             {isLoading && <p>Loading...</p>}
             {error && <p className="error-text">Error: {error}</p>}
             <ul className="presentation-binders__list">

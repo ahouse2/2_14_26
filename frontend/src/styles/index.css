@@ -31,10 +31,10 @@
   --color-info: #2bd3ff;
 
   /* Enhanced gradients */
-  --gradient-brand: radial-gradient(circle at 18% 18%, rgba(27, 201, 254, 0.12), transparent 55%),
-    radial-gradient(circle at 85% 12%, rgba(255, 215, 0, 0.1), transparent 50%),
-    radial-gradient(circle at 28% 80%, rgba(27, 201, 254, 0.08), transparent 60%),
-    linear-gradient(180deg, #0a0c10 0%, #0a0c10 100%);
+  --gradient-brand: radial-gradient(circle at 14% 12%, rgba(255, 255, 255, 0.08), transparent 58%),
+    radial-gradient(circle at 84% 10%, rgba(180, 190, 210, 0.08), transparent 54%),
+    radial-gradient(circle at 22% 82%, rgba(255, 255, 255, 0.04), transparent 62%),
+    linear-gradient(180deg, #050507 0%, #090b0e 55%, #07080b 100%);
   --gradient-panel: linear-gradient(135deg, rgba(20, 25, 35, 0.7), rgba(12, 16, 24, 0.9));
   --gradient-card: linear-gradient(160deg, rgba(20, 25, 35, 0.7), rgba(12, 16, 24, 0.9));
 
@@ -171,6 +171,19 @@
 .btn-cinematic:active {
   transform: translateY(0);
   box-shadow: 0 0 12px rgba(27, 201, 254, 0.25);
+}
+
+.btn-cinematic--small {
+  padding: 0.45rem 0.75rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.07em;
+}
+
+.button-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
 }
 
 /* Enhanced card styles */
@@ -374,12 +387,29 @@ body::after {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 60px 60px;
-  opacity: 0.25;
+  background:
+    radial-gradient(90% 110% at 12% 18%, rgba(68, 108, 153, 0.12), transparent 62%),
+    radial-gradient(110% 100% at 85% 72%, rgba(148, 152, 118, 0.08), transparent 68%);
+  opacity: 0.52;
+  transform-origin: center;
+  animation: ambienceFloat 18s ease-in-out infinite;
   z-index: var(--z-backdrop);
+}
+
+@keyframes ambienceFloat {
+
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  33% {
+    transform: translate3d(-8px, 4px, 0) scale(1.01);
+  }
+
+  66% {
+    transform: translate3d(6px, -5px, 0) scale(0.995);
+  }
 }
 
 .cinematic-app {
@@ -394,11 +424,11 @@ body::after {
   position: fixed;
   inset: 0;
   background:
-    radial-gradient(circle at 18% 18%, rgba(27, 201, 254, 0.12), transparent 55%),
-    radial-gradient(circle at 85% 12%, rgba(255, 215, 0, 0.1), transparent 50%),
-    radial-gradient(circle at 25% 78%, rgba(27, 201, 254, 0.08), transparent 60%),
-    linear-gradient(180deg, rgba(10, 12, 16, 0.98) 0%, rgba(10, 12, 16, 0.98) 100%);
-  filter: saturate(1.1);
+    radial-gradient(circle at 20% 16%, rgba(255, 255, 255, 0.06), transparent 60%),
+    radial-gradient(circle at 80% 14%, rgba(177, 187, 204, 0.06), transparent 56%),
+    radial-gradient(circle at 24% 76%, rgba(255, 255, 255, 0.035), transparent 64%),
+    linear-gradient(180deg, rgba(6, 8, 11, 0.98) 0%, rgba(5, 6, 9, 0.99) 100%);
+  filter: saturate(0.7);
   pointer-events: none;
   z-index: var(--z-backdrop);
 }
@@ -407,15 +437,22 @@ body::after {
   content: '';
   position: absolute;
   inset: 0;
-  background-image:
-    radial-gradient(1px 1px at 20px 30px, rgba(255, 255, 255, 0.3), rgba(0, 0, 0, 0)),
-    radial-gradient(1px 1px at 40px 70px, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0)),
-    radial-gradient(2px 2px at 80px 120px, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0)),
-    radial-gradient(1px 1px at 110px 210px, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0)),
-    radial-gradient(1px 1px at 150px 250px, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0));
-  background-size: 200px 300px;
-  opacity: 0.35;
-  mix-blend-mode: soft-light;
+  background:
+    radial-gradient(60% 90% at 18% 30%, rgba(113, 167, 214, 0.08), transparent 68%),
+    radial-gradient(70% 90% at 78% 66%, rgba(198, 192, 136, 0.05), transparent 70%);
+  opacity: 0.32;
+  filter: blur(0.45px);
+  mix-blend-mode: screen;
+  animation: ambienceFloat 24s ease-in-out infinite reverse;
+}
+
+.polygon-trail-field {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-backdrop);
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.84;
 }
 
 .cinematic-header {
@@ -558,6 +595,15 @@ body::after {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.settings-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 }
 
 .settings-header h2 {
@@ -1027,11 +1073,333 @@ body::after {
   outline-offset: 3px;
 }
 
+/* Nav group layout */
+.cinematic-nav .nav-group {
+  position: relative;
+}
+
+/* Flyout submenu */
+.cinematic-nav .nav-flyout {
+  display: none;
+  position: absolute;
+  left: calc(100% + 0.5rem);
+  top: 0;
+  z-index: var(--z-dropdown);
+  min-width: 180px;
+  padding: 0.5rem;
+  background: rgba(14, 18, 24, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: var(--blur-backdrop);
+  list-style: none;
+  margin: 0;
+}
+
+.cinematic-nav .nav-group:hover>.nav-flyout {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.cinematic-nav .nav-flyout a {
+  min-height: auto;
+  max-width: none;
+  flex-direction: row;
+  justify-content: flex-start;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+.cinematic-nav .nav-flyout a:hover {
+  background: rgba(27, 201, 254, 0.1);
+  border: none;
+  transform: none;
+  box-shadow: none;
+}
+
+.cinematic-nav .nav-flyout a.active {
+  background: rgba(27, 201, 254, 0.15);
+  color: var(--color-accent-cyan);
+  border: none;
+  box-shadow: none;
+}
+
+/* Settings divider & link */
+.nav-settings-divider {
+  margin: auto 0.75rem 0.5rem;
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.nav-settings-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.6rem 0.45rem;
+  margin: 0 auto 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(18, 22, 29, 0.9);
+  color: var(--color-text-secondary);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  width: 100%;
+  max-width: 88px;
+  text-align: center;
+  font-family: var(--font-mono);
+}
+
+.nav-settings-link:hover {
+  background: rgba(24, 30, 40, 0.95);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: var(--color-text-primary);
+}
+
+.nav-settings-link.active {
+  background: linear-gradient(135deg, rgba(27, 201, 254, 0.16), rgba(255, 215, 0, 0.12));
+  color: var(--color-text-primary);
+  border-color: rgba(27, 201, 254, 0.5);
+}
+
+.nav-settings-link i {
+  font-size: 1.12rem;
+}
+
 .cinematic-main {
   padding: 2.5rem 3rem 3rem;
   display: grid;
   gap: 2.25rem;
   align-content: start;
+}
+
+/* Pipeline auto-run */
+.pipeline-auto-run-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  border: 1px solid rgba(27, 201, 254, 0.4);
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(27, 201, 254, 0.15), rgba(255, 215, 0, 0.1));
+  color: var(--color-accent-cyan);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  width: 100%;
+  justify-content: center;
+}
+
+.pipeline-auto-run-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(27, 201, 254, 0.25), rgba(255, 215, 0, 0.18));
+  border-color: rgba(27, 201, 254, 0.6);
+  box-shadow: 0 0 20px rgba(27, 201, 254, 0.2);
+}
+
+.pipeline-auto-run-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Pipeline progress stepper */
+.pipeline-progress-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.pipeline-step {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 1;
+}
+
+.pipeline-step::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.pipeline-step:last-child::after {
+  display: none;
+}
+
+.pipeline-step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  background: rgba(18, 22, 29, 0.9);
+  color: var(--color-text-muted);
+  transition: all var(--transition-fast);
+}
+
+.pipeline-step-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.pipeline-step--done .pipeline-step-dot {
+  background: rgba(34, 197, 94, 0.25);
+  border-color: rgba(34, 197, 94, 0.6);
+  color: #22c55e;
+}
+
+.pipeline-step--done .pipeline-step-label {
+  color: #22c55e;
+}
+
+.pipeline-step--done::after {
+  background: rgba(34, 197, 94, 0.4);
+}
+
+.pipeline-step--active .pipeline-step-dot {
+  background: rgba(27, 201, 254, 0.25);
+  border-color: rgba(27, 201, 254, 0.7);
+  color: var(--color-accent-cyan);
+  box-shadow: 0 0 10px rgba(27, 201, 254, 0.4);
+  animation: pulse-dot 1.5s ease-in-out infinite;
+}
+
+.pipeline-step--active .pipeline-step-label {
+  color: var(--color-accent-cyan);
+  font-weight: 600;
+}
+
+@keyframes pulse-dot {
+
+  0%,
+  100% {
+    box-shadow: 0 0 8px rgba(27, 201, 254, 0.3);
+  }
+
+  50% {
+    box-shadow: 0 0 18px rgba(27, 201, 254, 0.6);
+  }
+}
+
+/* Swarm World View */
+.swarm-world-view {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 120px);
+  min-height: 500px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(8, 10, 14, 0.9);
+  overflow: hidden;
+}
+
+.swarm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(12, 15, 20, 0.8);
+  flex-shrink: 0;
+}
+
+.swarm-header h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.swarm-stats {
+  display: flex;
+  gap: 1rem;
+}
+
+.swarm-stats .stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-family: var(--font-mono);
+}
+
+.swarm-stats .stat--cyan {
+  color: var(--color-accent-cyan);
+}
+
+.swarm-stats .stat--gold {
+  color: var(--color-accent-gold);
+}
+
+.swarm-stats .stat--dim {
+  color: var(--color-text-muted);
+}
+
+.swarm-stats .stat--green {
+  color: #22c55e;
+}
+
+.swarm-canvas-wrapper {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+.swarm-canvas-wrapper canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.swarm-tooltip {
+  position: absolute;
+  padding: 0.5rem 0.75rem;
+  background: rgba(14, 18, 24, 0.95);
+  border: 1px solid rgba(27, 201, 254, 0.3);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  color: var(--color-text-secondary);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-md);
+}
+
+.swarm-tooltip strong {
+  color: var(--color-text-primary);
+  font-size: 0.8rem;
 }
 
 .panel-shell {
@@ -1215,7 +1583,7 @@ body::after {
   color: var(--color-text-secondary);
 }
 
-.upload-zone {
+.evidence-upload .upload-zone {
   position: relative;
   display: grid;
   place-items: center;
@@ -1228,32 +1596,32 @@ body::after {
   transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
-.upload-zone .upload-copy {
+.evidence-upload .upload-zone .upload-copy {
   text-align: center;
   display: grid;
   gap: 0.35rem;
 }
 
-.upload-zone .upload-icon {
+.evidence-upload .upload-zone .upload-icon {
   font-size: 2rem;
   color: var(--color-accent-cyan);
   text-shadow: var(--shadow-neon-cyan);
 }
 
-.upload-title {
+.evidence-upload .upload-title {
   margin: 0;
   font-family: var(--font-mono);
   letter-spacing: 0.22em;
   text-transform: uppercase;
 }
 
-.upload-subtitle {
+.evidence-upload .upload-subtitle {
   margin: 0;
   color: var(--color-text-secondary);
   font-size: 0.9rem;
 }
 
-.upload-ring {
+.evidence-upload .upload-ring {
   position: absolute;
   inset: 8%;
   border-radius: 50px;
@@ -1261,7 +1629,7 @@ body::after {
   pointer-events: none;
 }
 
-.ring-glow {
+.evidence-upload .ring-glow {
   position: absolute;
   inset: -2px;
   border-radius: inherit;
@@ -1270,18 +1638,18 @@ body::after {
   animation: ringPulse 3.2s ease-in-out infinite;
 }
 
-.upload-zone.dragging,
-.upload-zone.uploading {
+.evidence-upload .upload-zone.dragging,
+.evidence-upload .upload-zone.uploading {
   transform: translateY(-4px);
   box-shadow: 0 0 35px rgba(0, 254, 255, 0.25);
 }
 
-.upload-zone.complete {
+.evidence-upload .upload-zone.complete {
   border-color: rgba(139, 93, 255, 0.35);
   box-shadow: 0 0 32px rgba(139, 93, 255, 0.25);
 }
 
-.upload-zone input {
+.evidence-upload .upload-zone input[type='file'] {
   display: none;
 }
 
@@ -2416,6 +2784,7 @@ video {
 .theme-toggle__label {
   line-height: 1;
 }
+
 /* =============================
  * CENTCOM WAR ROOM
  * ============================= */
@@ -2661,7 +3030,7 @@ video {
   overflow: hidden;
 }
 
-.graph-search-results li + li {
+.graph-search-results li+li {
   border-top: 1px solid rgba(255, 255, 255, 0.05);
 }
 
@@ -3033,7 +3402,7 @@ video {
   gap: 0.65rem;
 }
 
-.graph-refinement-grid > div {
+.graph-refinement-grid>div {
   border-radius: 0.7rem;
   border: 1px solid rgba(255, 255, 255, 0.07);
   background: rgba(8, 12, 19, 0.85);
@@ -3152,10 +3521,12 @@ video {
   .graph-3d-body {
     grid-template-columns: 1fr;
   }
+
   .graph-3d-sidebar {
     flex-direction: column;
   }
 }
+
 .centcom-header {
   display: flex;
   justify-content: space-between;
@@ -3657,7 +4028,7 @@ video {
   overflow: hidden;
 }
 
-.centcom-readiness-meter > div {
+.centcom-readiness-meter>div {
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, rgba(255, 206, 107, 0.95), rgba(24, 224, 252, 0.95));
@@ -3930,12 +4301,29 @@ video {
   color: var(--color-text-muted);
 }
 
-.tone-running { color: var(--color-accent-cyan); }
-.tone-paused { color: var(--color-warning); }
-.tone-failed { color: var(--color-error); }
-.tone-success { color: var(--color-success); }
-.tone-stopped { color: var(--color-text-secondary); }
-.tone-queued { color: var(--color-text-muted); }
+.tone-running {
+  color: var(--color-accent-cyan);
+}
+
+.tone-paused {
+  color: var(--color-warning);
+}
+
+.tone-failed {
+  color: var(--color-error);
+}
+
+.tone-success {
+  color: var(--color-success);
+}
+
+.tone-stopped {
+  color: var(--color-text-secondary);
+}
+
+.tone-queued {
+  color: var(--color-text-muted);
+}
 
 @media (max-width: 1100px) {
   .centcom-grid {
@@ -4323,7 +4711,7 @@ video {
   gap: 1.5rem;
 }
 
-.timeline-groups > li > h3 {
+.timeline-groups>li>h3 {
   margin-bottom: 0.75rem;
   font-size: 1.1rem;
   color: var(--color-text-secondary);
@@ -5271,6 +5659,7 @@ video {
     flex-direction: column;
     align-items: flex-start;
   }
+
   .timeline-shell__filters input,
   .timeline-shell__filters select {
     min-width: 100%;
@@ -5288,6 +5677,11 @@ video {
   text-transform: uppercase;
   letter-spacing: 0.18em;
   font-family: var(--font-mono);
+  color: var(--color-text-muted);
+}
+
+.field-group small {
+  font-size: 0.72rem;
   color: var(--color-text-muted);
 }
 
@@ -5321,7 +5715,7 @@ video {
 .upload-grid {
   display: grid;
   gap: 1.5rem;
-  grid-template-columns: minmax(200px, 280px) 1fr;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
 }
 
 .upload-zone {
@@ -5352,10 +5746,30 @@ video {
   background: rgba(43, 211, 255, 0.08);
 }
 
+.upload-dropzone__title {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--color-text-primary);
+}
+
+.upload-dropzone__copy {
+  margin: 0.55rem 0 1rem;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+}
+
+.upload-dropzone__cta {
+  min-width: 180px;
+}
+
 .upload-dropzone__status {
   margin-top: 0.5rem;
   color: var(--color-accent-cyan);
   font-size: 0.85rem;
+}
+
+.upload-dropzone__status span {
+  color: var(--color-text-primary);
 }
 
 .upload-progress {
@@ -5365,6 +5779,14 @@ video {
 .upload-dropzone__meta {
   display: grid;
   gap: 0.4rem;
+}
+
+.upload-dropzone__meta label {
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-family: var(--font-mono);
+  color: var(--color-text-muted);
 }
 
 .folder-upload {
@@ -5413,11 +5835,107 @@ video {
   gap: 1rem;
 }
 
+.upload-folder__input {
+  display: none;
+}
+
+.upload-folder__drop-target {
+  border: 1px dashed rgba(255, 255, 255, 0.26);
+  background: rgba(4, 6, 10, 0.86);
+  padding: 0.95rem;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.upload-folder__drop-target.active {
+  border-color: rgba(255, 255, 255, 0.64);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.upload-folder__picker {
+  width: 100%;
+}
+
+.upload-folder__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.upload-folder__manual {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.upload-folder__manual-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.upload-folder__manual-input {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  padding: 0.45rem 0.55rem;
+  background: rgba(0, 0, 0, 0.84);
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.upload-folder__picker--ghost {
+  background: rgba(255, 255, 255, 0.02);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.upload-folder__picker--ghost:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.upload-folder__hint {
+  margin: 0.65rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+.upload-folder__error {
+  margin: 0.55rem 0 0;
+  color: var(--color-error);
+  font-size: 0.78rem;
+}
+
 .upload-folder__header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
+}
+
+.upload-folder__header h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.upload-folder__header p {
+  margin: 0.35rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.84rem;
+}
+
+.upload-folder__meta p {
+  margin: 0;
+}
+
+.upload-folder__meta p+p {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 720px) {
+  .upload-folder__actions {
+    grid-template-columns: 1fr;
+  }
 }
 
 .status-card {
@@ -6174,7 +6692,7 @@ ul.presentation-items {
 }
 
 .presentation-items li,
-ul.presentation-items > li {
+ul.presentation-items>li {
   padding: 0.75rem 1rem;
   border-radius: var(--radius-md);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -6616,6 +7134,7 @@ ul.presentation-items > li {
 }
 
 @media (max-width: 1100px) {
+
   .upload-grid,
   .drafting-grid,
   .service-process__grid,
@@ -6920,6 +7439,7 @@ ul.presentation-items > li {
 }
 
 @media (max-width: 900px) {
+
   .research-header,
   .research-summary {
     flex-direction: column;
@@ -6955,11 +7475,13 @@ ul.presentation-items > li {
     filter: saturate(1);
     box-shadow: 0 0 0 1px rgba(80, 170, 255, 0.2), 0 0 42px rgba(64, 168, 255, 0.35);
   }
+
   50% {
     transform: scale(1.04);
     filter: saturate(1.2);
     box-shadow: 0 0 0 1px rgba(80, 170, 255, 0.36), 0 0 62px rgba(72, 196, 255, 0.5);
   }
+
   100% {
     transform: scale(1);
     filter: saturate(1);
@@ -7444,7 +7966,7 @@ ul.presentation-items > li {
 }
 
 .trial-u-module-card.is-locked {
-  opacity: 0.58;
+  opacity: 0.68;
   cursor: not-allowed;
 }
 
@@ -7893,4 +8415,1866 @@ ul.presentation-items > li {
     width: 120px;
     height: 120px;
   }
+}
+
+/* ----------------------------------------
+ * Apex High-Contrast Global Theme
+ * ---------------------------------------- */
+.apex-theme {
+  --font-ui: 'Inter', 'Segoe UI', sans-serif;
+  --font-display: 'Inter', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+  --color-bg: #000;
+  --color-surface: #050505;
+  --color-panel: #090909;
+  --color-surface-alt: rgba(12, 12, 12, 0.92);
+  --color-panel-alt: rgba(10, 10, 10, 0.84);
+  --color-elevated: rgba(15, 15, 15, 0.96);
+  --color-outline: rgba(255, 255, 255, 0.2);
+  --color-text-primary: #ffffff;
+  --color-text-secondary: rgba(255, 255, 255, 0.82);
+  --color-text-muted: rgba(255, 255, 255, 0.52);
+  --color-accent-cyan: #ffffff;
+  --color-accent-violet: #e7e7e7;
+  --color-accent-gold: #ffffff;
+  --gradient-brand: linear-gradient(180deg, #000 0%, #050505 100%);
+  --gradient-panel: linear-gradient(180deg, rgba(7, 7, 7, 0.96), rgba(5, 5, 5, 0.92));
+  --gradient-card: linear-gradient(180deg, rgba(10, 10, 10, 0.96), rgba(6, 6, 6, 0.94));
+  --shadow-neon-cyan: 0 0 0 rgba(255, 255, 255, 0);
+  --shadow-neon-violet: 0 0 0 rgba(255, 255, 255, 0);
+}
+
+.apex-theme::before,
+.apex-theme::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.apex-theme::before,
+.apex-theme::after {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+  opacity: 0 !important;
+}
+
+@keyframes apexStaccatoSweep {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  33% {
+    transform: translate3d(-24px, 8px, 0);
+  }
+
+  66% {
+    transform: translate3d(14px, -12px, 0);
+  }
+
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.apex-theme .cinematic-backdrop {
+  background: #000 !important;
+  background-image: none !important;
+  filter: none !important;
+  opacity: 1 !important;
+}
+
+.apex-theme .cinematic-backdrop::before,
+.apex-theme .cinematic-backdrop::after {
+  display: none !important;
+  content: none !important;
+}
+
+.apex-theme .polygon-trail-field {
+  mix-blend-mode: screen;
+  opacity: 0.92;
+}
+
+.apex-theme .cinematic-header {
+  background: rgba(0, 0, 0, 0.9);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0;
+  padding: 1.15rem 2rem 1rem;
+  box-shadow: none;
+}
+
+.apex-theme .brand-emblem {
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: 0;
+  transform: rotate(45deg);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 0 24px rgba(255, 255, 255, 0.15);
+}
+
+.apex-theme .brand-emblem-core {
+  display: block;
+  width: 0.92rem;
+  height: 0.92rem;
+  transform: rotate(-45deg);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.apex-theme .eyebrow {
+  color: rgba(255, 255, 255, 0.66) !important;
+  letter-spacing: 0.34em;
+  font-weight: 600;
+}
+
+.apex-theme .cinematic-header h1 {
+  font-size: clamp(1.6rem, 2.15vw, 2.2rem);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  font-weight: 300;
+  color: #ffffff !important;
+  background: none !important;
+  -webkit-background-clip: unset !important;
+  -webkit-text-fill-color: unset !important;
+}
+
+.apex-theme .btn-cinematic {
+  border-radius: 0;
+  border-color: rgba(255, 255, 255, 0.36);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: none;
+}
+
+.apex-theme .btn-cinematic:hover {
+  border-color: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.14);
+}
+
+.apex-theme .theme-toggle,
+.apex-theme .settings-trigger {
+  border-radius: 999px;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  background: rgba(0, 0, 0, 0.88) !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .theme-toggle:hover,
+.apex-theme .settings-trigger:hover {
+  border-color: rgba(255, 255, 255, 0.58) !important;
+  color: #ffffff !important;
+}
+
+.apex-theme .theme-toggle__icon {
+  color: rgba(255, 255, 255, 0.82) !important;
+}
+
+.apex-theme .cinematic-nav {
+  background: rgba(0, 0, 0, 0.94);
+  border-right: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: none;
+}
+
+.apex-theme .cinematic-nav a {
+  max-width: 100%;
+  min-height: 78px;
+  border-radius: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.apex-theme .cinematic-nav a i {
+  display: none;
+}
+
+.apex-theme .cinematic-nav a .nav-label {
+  letter-spacing: 0.46em;
+  font-size: 0.66rem;
+  color: rgba(255, 255, 255, 0.54);
+}
+
+.apex-theme .cinematic-nav a:hover {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.apex-theme .cinematic-nav a.active {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: none;
+}
+
+.apex-theme .cinematic-nav a.active::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #ffffff;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.8);
+}
+
+.apex-theme .cinematic-nav a .tab-glow {
+  display: none;
+}
+
+.apex-theme .cinematic-main {
+  padding: 2rem 2.3rem 2.4rem;
+}
+
+.apex-theme .active-case-rail {
+  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.82);
+  box-shadow: none;
+}
+
+.apex-theme .active-case-rail__chip {
+  border-radius: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.apex-theme .active-case-rail__chip:hover,
+.apex-theme .active-case-rail__chip.is-active {
+  border-color: rgba(255, 255, 255, 0.75);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.apex-theme .panel-shell,
+.apex-theme .metric-card,
+.apex-theme .glass-panel,
+.apex-theme .settings-surface,
+.apex-theme .command-palette {
+  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(0, 0, 0, 0.9);
+  box-shadow: none;
+  backdrop-filter: blur(24px);
+}
+
+.apex-theme .metric-card__chart,
+.apex-theme .progress-cinematic::-webkit-progress-value,
+.apex-theme .progress-cinematic>span {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.9), rgba(220, 220, 220, 0.6));
+}
+
+.apex-theme input,
+.apex-theme select,
+.apex-theme textarea,
+.apex-theme .settings-trigger {
+  border-radius: 0;
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.82);
+}
+
+.apex-theme .cinematic-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.4rem;
+  flex-wrap: wrap;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.9);
+  border-radius: 0;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.62rem;
+}
+
+.apex-theme .cinematic-footer__left,
+.apex-theme .cinematic-footer__right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.15rem;
+}
+
+.apex-theme .cinematic-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.apex-theme .cinematic-footer i {
+  font-size: 0.55rem;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.apex-theme .cinematic-footer kbd {
+  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.apex-theme .apex-connection-pill {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(0, 0, 0, 0.82);
+  padding: 0.55rem 0.85rem;
+  min-width: 260px;
+}
+
+.apex-theme .apex-connection-pill p {
+  margin: 0;
+  font-size: 0.58rem;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.apex-theme .apex-connection-pill strong {
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+}
+
+.apex-theme .apex-connection-live {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  padding-left: 0.7rem;
+}
+
+.apex-theme .apex-connection-live .dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  background: #ffffff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.95);
+}
+
+.apex-theme .apex-connection-live b {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+.apex-dashboard {
+  display: grid;
+  gap: 1.6rem;
+}
+
+.apex-dashboard .apex-section-eyebrow {
+  margin: 0 0 0.85rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.apex-dashboard .apex-section-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 1.05rem;
+  height: 2px;
+  margin-right: 0.8rem;
+  background: rgba(255, 255, 255, 0.9);
+  vertical-align: middle;
+}
+
+.apex-identity-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1.5rem;
+  align-items: end;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  padding-bottom: 1.3rem;
+}
+
+.apex-identity-row h2 {
+  margin: 0;
+  font-size: clamp(2.3rem, 5.9vw, 5rem);
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  font-weight: 300;
+}
+
+.apex-login-pill {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(0, 0, 0, 0.82);
+  min-width: 275px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem;
+}
+
+.apex-login-pill p {
+  margin: 0;
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* Apex harmonization pass: force monochrome, hard edges, and consistent shells */
+.apex-theme [class*='rounded'],
+.apex-theme [class*='radius'] {
+  border-radius: 0 !important;
+}
+
+.apex-theme [class*='shadow'] {
+  box-shadow: none !important;
+}
+
+.apex-theme [class*='bg-cyan'],
+.apex-theme [class*='bg-blue'],
+.apex-theme [class*='bg-sky'],
+.apex-theme [class*='bg-indigo'],
+.apex-theme [class*='bg-violet'],
+.apex-theme [class*='bg-purple'],
+.apex-theme [class*='bg-emerald'],
+.apex-theme [class*='bg-teal'] {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.apex-theme [class*='text-cyan'],
+.apex-theme [class*='text-blue'],
+.apex-theme [class*='text-sky'],
+.apex-theme [class*='text-indigo'],
+.apex-theme [class*='text-violet'],
+.apex-theme [class*='text-purple'],
+.apex-theme [class*='text-emerald'],
+.apex-theme [class*='text-teal'] {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.apex-theme [class*='border-cyan'],
+.apex-theme [class*='border-blue'],
+.apex-theme [class*='border-sky'],
+.apex-theme [class*='border-indigo'],
+.apex-theme [class*='border-violet'],
+.apex-theme [class*='border-purple'],
+.apex-theme [class*='border-emerald'],
+.apex-theme [class*='border-teal'] {
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+.apex-theme .panel-shell,
+.apex-theme .upload-zone,
+.apex-theme .upload-folder__drop-target,
+.apex-theme .data-table table,
+.apex-theme .status-card,
+.apex-theme .settings-shell,
+.apex-theme .settings-nav-btn,
+.apex-theme .settings-page button,
+.apex-theme .settings-page [role='button'] {
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  background: rgba(0, 0, 0, 0.88) !important;
+}
+
+.apex-theme .settings-page button:hover,
+.apex-theme .settings-page [role='button']:hover {
+  border-color: rgba(255, 255, 255, 0.55) !important;
+  color: #fff !important;
+}
+
+.apex-theme .status-banner--success,
+.apex-theme .status-banner--error {
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+
+.apex-login-pill strong {
+  font-size: 1.45rem;
+  letter-spacing: 0.06em;
+}
+
+.apex-avatar-box {
+  width: 3.65rem;
+  height: 3.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  display: grid;
+  place-items: center;
+  font-size: 1.45rem;
+}
+
+.apex-workspace-bar {
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(0, 0, 0, 0.86);
+  padding: 1rem 1.2rem;
+  display: grid;
+  grid-template-columns: minmax(250px, 360px) 1fr;
+  gap: 1.4rem;
+  align-items: center;
+}
+
+.apex-workspace-label p {
+  margin: 0 0 0.45rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.4em;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.apex-workspace-label strong {
+  display: inline-block;
+  border-left: 4px solid #fff;
+  padding: 0.35rem 0 0.35rem 0.65rem;
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+}
+
+.apex-workspace-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 2.2rem;
+}
+
+.apex-workspace-tabs button {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.9rem;
+  letter-spacing: 0.28em;
+  padding: 0.2rem 0;
+}
+
+.apex-workspace-tabs .is-active {
+  color: #fff;
+  border-bottom: 3px solid rgba(255, 255, 255, 0.95);
+}
+
+.apex-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 1.4rem;
+}
+
+.apex-stack {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.apex-card {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(0, 0, 0, 0.9);
+  padding: 1.1rem 1.2rem;
+}
+
+.apex-card-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  align-items: center;
+  margin-bottom: 0.9rem;
+}
+
+.apex-card-header h3 {
+  margin: 0;
+  font-size: 1.03rem;
+  letter-spacing: 0.32em;
+  font-weight: 600;
+}
+
+.apex-card-header span {
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.apex-score-body {
+  display: grid;
+  grid-template-columns: minmax(150px, 210px) 1fr;
+  gap: 1rem;
+}
+
+.apex-score-value strong {
+  font-size: clamp(4.4rem, 9vw, 8.2rem);
+  line-height: 0.9;
+  font-weight: 300;
+}
+
+.apex-score-value p {
+  margin: 0.65rem 0 0;
+  font-size: 0.85rem;
+  letter-spacing: 0.26em;
+}
+
+.apex-slider-track {
+  position: relative;
+  height: 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.05);
+  margin: 0.75rem 0 1.2rem;
+}
+
+.apex-slider-fill {
+  position: absolute;
+  inset: 2px 12% 2px 0;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.42);
+}
+
+.apex-slider-handle {
+  position: absolute;
+  top: 50%;
+  right: 12%;
+  transform: translate(50%, -50%);
+  width: 1.4rem;
+  height: 2.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.apex-score-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.apex-score-stats>div {
+  border-left: 1px solid rgba(255, 255, 255, 0.26);
+  padding-left: 0.5rem;
+}
+
+.apex-score-stats p {
+  margin: 0 0 0.25rem;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.apex-score-stats strong {
+  font-size: 1.9rem;
+  line-height: 1;
+}
+
+.apex-timeline-grid {
+  display: grid;
+  grid-template-columns: 1fr minmax(220px, 260px);
+  gap: 1rem;
+}
+
+.apex-timeline-list {
+  display: grid;
+  gap: 0.9rem;
+  border-left: 2px solid rgba(255, 255, 255, 0.16);
+  padding-left: 0.75rem;
+}
+
+.apex-timeline-list .item {
+  display: grid;
+  gap: 0.22rem;
+}
+
+.apex-timeline-list .meta {
+  margin: 0;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.apex-timeline-list strong {
+  letter-spacing: 0.06em;
+}
+
+.apex-timeline-list span {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.apex-bars {
+  display: flex;
+  align-items: end;
+  gap: 0.28rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 0.65rem 0.55rem;
+  min-height: 160px;
+}
+
+.apex-bars .bar {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.apex-bars .bar.is-hot {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.apex-artifact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.apex-artifact {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.86);
+  min-height: 124px;
+  display: grid;
+  place-items: center;
+  gap: 0.6rem;
+  color: #fff;
+}
+
+.apex-artifact i {
+  font-size: 2rem;
+}
+
+.apex-artifact span {
+  font-size: 0.88rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.apex-task-card .apex-chart {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  min-height: 150px;
+  display: grid;
+  place-items: center;
+  padding: 0.2rem 0.6rem;
+}
+
+.apex-task-card svg {
+  width: 100%;
+  height: 128px;
+}
+
+.apex-task-card path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.92);
+  stroke-width: 3;
+  stroke-dasharray: 10 6;
+}
+
+.apex-task-footer {
+  margin-top: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.apex-task-footer p {
+  margin: 0;
+  font-size: 0.64rem;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.apex-task-footer strong {
+  font-size: 2rem;
+}
+
+.apex-task-footer button {
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: transparent;
+  color: #fff;
+  padding: 0.45rem 0.8rem;
+  letter-spacing: 0.14em;
+}
+
+@media (max-width: 1200px) {
+  .apex-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Apply Apex shell language across all station panels */
+.apex-theme :where([class^='graph-'], [class*=' graph-'],
+  [class^='workflow-'], [class*=' workflow-'],
+  [class^='centcom-'], [class*=' centcom-'],
+  [class^='timeline-'], [class*=' timeline-'],
+  [class^='trial-'], [class*=' trial-'],
+  [class^='research-'], [class*=' research-'],
+  [class^='presentation-'], [class*=' presentation-'],
+  [class^='parity-'], [class*=' parity-'],
+  [class^='drafting-'], [class*=' drafting-'],
+  [class^='forensics-'], [class*=' forensics-'],
+  [class^='upload-'], [class*=' upload-'],
+  [class^='evidence-'], [class*=' evidence-'],
+  [class^='arena-'], [class*=' arena-'],
+  [class^='voice-'], [class*=' voice-'],
+  [class^='chat-'], [class*=' chat-'],
+  [class^='citation-'], [class*=' citation-'],
+  [class^='telemetry-'], [class*=' telemetry-'],
+  [class^='phase-'], [class*=' phase-'],
+  [class^='module-'], [class*=' module-']) {
+  color: var(--color-text-secondary);
+}
+
+.apex-theme :where([class^='graph-'], [class*=' graph-'],
+  [class^='workflow-'], [class*=' workflow-'],
+  [class^='centcom-'], [class*=' centcom-'],
+  [class^='timeline-'], [class*=' timeline-'],
+  [class^='trial-'], [class*=' trial-'],
+  [class^='research-'], [class*=' research-'],
+  [class^='presentation-'], [class*=' presentation-'],
+  [class^='parity-'], [class*=' parity-'],
+  [class^='drafting-'], [class*=' drafting-'],
+  [class^='forensics-'], [class*=' forensics-'],
+  [class^='upload-'], [class*=' upload-'],
+  [class^='evidence-'], [class*=' evidence-'],
+  [class^='arena-'], [class*=' arena-'],
+  [class^='voice-'], [class*=' voice-'],
+  [class^='chat-'], [class*=' chat-'],
+  [class^='citation-'], [class*=' citation-'],
+  [class^='telemetry-'], [class*=' telemetry-'],
+  [class^='phase-'], [class*=' phase-'],
+  [class^='module-'], [class*=' module-']):where([class*='panel'],
+  [class*='card'],
+  [class*='shell'],
+  [class*='deck'],
+  [class*='hud'],
+  [class*='surface'],
+  [class*='stage'],
+  [class*='report'],
+  [class*='list'],
+  [class*='grid'],
+  [class*='shortcut']) {
+  border-radius: 0 !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  background: rgba(0, 0, 0, 0.9) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.apex-theme :where([class^='graph-'], [class*=' graph-'],
+  [class^='workflow-'], [class*=' workflow-'],
+  [class^='centcom-'], [class*=' centcom-'],
+  [class^='timeline-'], [class*=' timeline-'],
+  [class^='trial-'], [class*=' trial-'],
+  [class^='research-'], [class*=' research-'],
+  [class^='presentation-'], [class*=' presentation-'],
+  [class^='parity-'], [class*=' parity-'],
+  [class^='drafting-'], [class*=' drafting-'],
+  [class^='forensics-'], [class*=' forensics-'],
+  [class^='upload-'], [class*=' upload-'],
+  [class^='evidence-'], [class*=' evidence-'],
+  [class^='arena-'], [class*=' arena-'],
+  [class^='voice-'], [class*=' voice-'],
+  [class^='chat-'], [class*=' chat-'],
+  [class^='citation-'], [class*=' citation-'],
+  [class^='telemetry-'], [class*=' telemetry-'],
+  [class^='phase-'], [class*=' phase-'],
+  [class^='module-'], [class*=' module-']) :where(button, input, select, textarea) {
+  border-radius: 0 !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  background: rgba(0, 0, 0, 0.86) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.apex-theme :where([class^='graph-'], [class*=' graph-'],
+  [class^='workflow-'], [class*=' workflow-'],
+  [class^='centcom-'], [class*=' centcom-'],
+  [class^='timeline-'], [class*=' timeline-'],
+  [class^='trial-'], [class*=' trial-'],
+  [class^='research-'], [class*=' research-'],
+  [class^='presentation-'], [class*=' presentation-'],
+  [class^='parity-'], [class*=' parity-'],
+  [class^='drafting-'], [class*=' drafting-'],
+  [class^='forensics-'], [class*=' forensics-'],
+  [class^='upload-'], [class*=' upload-'],
+  [class^='evidence-'], [class*=' evidence-'],
+  [class^='arena-'], [class*=' arena-'],
+  [class^='voice-'], [class*=' voice-'],
+  [class^='chat-'], [class*=' chat-'],
+  [class^='citation-'], [class*=' citation-'],
+  [class^='telemetry-'], [class*=' telemetry-'],
+  [class^='phase-'], [class*=' phase-'],
+  [class^='module-'], [class*=' module-']):where([class*='chip'],
+  [class*='pill'],
+  [class*='badge'],
+  [class*='status'],
+  [class*='toggle']) {
+  border-radius: 0 !important;
+  border-color: rgba(255, 255, 255, 0.36) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .graph-3d-explorer,
+.apex-theme .graph-explorer-card,
+.apex-theme .graph-query-panel,
+.apex-theme .graph-refinement-panel,
+.apex-theme .graph-detail-panel,
+.apex-theme .graph-query-builder,
+.apex-theme .graph-snapshot-panel,
+.apex-theme .graph-facts-panel,
+.apex-theme .graph-3d-legend {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: rgba(0, 0, 0, 0.92) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .graph-3d-header,
+.apex-theme .graph-3d-body,
+.apex-theme .graph-3d-sidebar,
+.apex-theme .graph-3d-search,
+.apex-theme .graph-3d-status {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .graph-3d-toolbar .ghost,
+.apex-theme .graph-query-templates button,
+.apex-theme .graph-query-citation-list button,
+.apex-theme .graph-facts-meta button {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  background: rgba(0, 0, 0, 0.86) !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .graph-3d-toolbar .ghost.active,
+.apex-theme .graph-query-templates button:hover,
+.apex-theme .graph-query-citation-list button:hover,
+.apex-theme .graph-facts-meta button:hover {
+  border-color: rgba(255, 255, 255, 0.72) !important;
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .graph-density,
+.apex-theme .graph-search-results,
+.apex-theme .graph-query-results,
+.apex-theme .graph-query-row input,
+.apex-theme .graph-query-row select,
+.apex-theme .graph-3d-search input {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  background: rgba(0, 0, 0, 0.88) !important;
+}
+
+.apex-theme .graph-density button.active {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .graph-3d-canvas,
+.apex-theme .graph-explorer-canvas {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.96)) !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .graph-3d-stage-controls,
+.apex-theme .graph-3d-overlay,
+.apex-theme .graph-search-results button:hover,
+.apex-theme .graph-query-citation-detail {
+  border-radius: 0 !important;
+}
+
+.apex-theme .graph-3d-atmosphere {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.12), transparent 56%),
+    radial-gradient(circle at 80% 12%, rgba(255, 255, 255, 0.08), transparent 44%),
+    radial-gradient(circle at 58% 84%, rgba(255, 255, 255, 0.08), transparent 58%) !important;
+  opacity: 0.36 !important;
+  mix-blend-mode: screen !important;
+}
+
+.apex-theme .graph-search-citation,
+.apex-theme .graph-query-results .tag,
+.apex-theme .graph-query-citation-detail .tag {
+  color: rgba(255, 255, 255, 0.86) !important;
+}
+
+.apex-theme .graph-3d-legend .legend-grid span {
+  filter: grayscale(1) brightness(1.3);
+}
+
+.apex-theme .centcom-header,
+.apex-theme .centcom-panel,
+.apex-theme .centcom-court-card,
+.apex-theme .centcom-readiness-card,
+.apex-theme .centcom-schedule-item,
+.apex-theme .centcom-queue-item,
+.apex-theme .centcom-court-list li,
+.apex-theme .telemetry-card,
+.apex-theme .phase-row,
+.apex-theme .centcom-court-highlight {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  background: rgba(0, 0, 0, 0.9) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .centcom-header {
+  background: rgba(0, 0, 0, 0.92) !important;
+}
+
+.apex-theme .centcom-readiness-strip div,
+.apex-theme .centcom-status,
+.apex-theme .station-tags span,
+.apex-theme .phase-chip {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.apex-theme .centcom-status.mission-ready,
+.apex-theme .centcom-status.mission-watch {
+  border-color: rgba(255, 255, 255, 0.34) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #ffffff !important;
+}
+
+.apex-theme .centcom-status.mission-blocked {
+  border-color: rgba(255, 255, 255, 0.34) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+}
+
+.apex-theme .centcom-btn,
+.apex-theme .centcom-btn.primary,
+.apex-theme .centcom-btn.danger,
+.apex-theme .centcom-btn.ghost,
+.apex-theme .phase-chip.active {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  background: rgba(0, 0, 0, 0.82) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .centcom-btn:hover,
+.apex-theme .centcom-btn.primary:hover,
+.apex-theme .centcom-btn.danger:hover,
+.apex-theme .centcom-btn.ghost:hover,
+.apex-theme .phase-chip.active:hover {
+  transform: none !important;
+  border-color: rgba(255, 255, 255, 0.72) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .station-progress,
+.apex-theme .centcom-readiness-meter {
+  border-radius: 0 !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+.apex-theme .station-progress div,
+.apex-theme .centcom-readiness-meter>div {
+  border-radius: 0 !important;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.96), rgba(190, 190, 190, 0.8)) !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .check-row input {
+  accent-color: #ffffff !important;
+}
+
+.apex-theme .centcom-alert {
+  border-radius: 0 !important;
+  border-color: rgba(255, 140, 140, 0.45) !important;
+  background: rgba(255, 90, 90, 0.08) !important;
+}
+
+.apex-theme .centcom-panel h2,
+.apex-theme .workflow-page h2,
+.apex-theme .graph-3d-header h2 {
+  letter-spacing: 0.01em;
+}
+
+.apex-theme .workflow-chip,
+.apex-theme .workflow-chip.active,
+.apex-theme .chip-status {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  background: rgba(0, 0, 0, 0.86) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .workflow-chip.active {
+  border-color: rgba(255, 255, 255, 0.7) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+.apex-theme .workflow-phase-row,
+.apex-theme .workflow-event-item,
+.apex-theme .workflow-shortcut {
+  border-radius: 0 !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  background: rgba(0, 0, 0, 0.88) !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .presentation-card,
+.apex-theme .presentation-hud__card,
+.apex-theme .presentation-stage,
+.apex-theme .presentation-preview,
+.apex-theme .presentation-live,
+.apex-theme .presentation-visual-aid,
+.apex-theme .presentation-binder,
+.apex-theme .research-panel,
+.apex-theme .research-summary-card,
+.apex-theme .research-argument-map,
+.apex-theme .trial-prep-panel,
+.apex-theme .trial-u-module-card,
+.apex-theme .timeline-card,
+.apex-theme .timeline-popout,
+.apex-theme .timeline-storyboard,
+.apex-theme .evidence-upload,
+.apex-theme .upload-zone,
+.apex-theme .uploaded-file {
+  border-radius: 0 !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  background: rgba(0, 0, 0, 0.9) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .tone-running,
+.apex-theme .tone-paused,
+.apex-theme .tone-failed,
+.apex-theme .tone-success,
+.apex-theme .tone-stopped,
+.apex-theme .tone-queued {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+.apex-theme .tone-failed {
+  color: rgba(255, 210, 210, 0.9) !important;
+}
+
+/* Global monochrome lock for Apex shell */
+.apex-theme :where(.rounded, .rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-full) {
+  border-radius: 0 !important;
+}
+
+.apex-theme :where([class*='bg-gradient'], [class*='from-'], [class*='to-'], [class*='via-']) {
+  background-image: none !important;
+}
+
+.apex-theme :where([class*='shadow'], [class*='ring-']) {
+  box-shadow: none !important;
+}
+
+.apex-theme :where([class*='text-cyan'], [class*='text-blue'], [class*='text-violet'], [class*='text-indigo'], [class*='text-purple']) {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.apex-theme :where([class*='border-cyan'], [class*='border-blue'], [class*='border-violet'], [class*='border-indigo'], [class*='border-purple']) {
+  border-color: rgba(255, 255, 255, 0.34) !important;
+}
+
+.apex-theme .settings-page.apex-settings-page {
+  max-width: none !important;
+  margin: 0;
+  padding: 1.4rem 1.35rem 0.2rem;
+}
+
+.apex-theme .settings-page .settings-nav {
+  gap: 0.5rem !important;
+}
+
+.apex-theme .settings-page .settings-nav-btn {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: rgba(0, 0, 0, 0.86) !important;
+  color: rgba(255, 255, 255, 0.74) !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+}
+
+.apex-theme .settings-page .settings-nav-btn:hover,
+.apex-theme .settings-page .settings-nav-btn[data-state='active'],
+.apex-theme .settings-page .settings-nav-btn.bg-secondary {
+  border-color: rgba(255, 255, 255, 0.62) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #fff !important;
+}
+
+.apex-theme .settings-page .settings-shell {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  background: rgba(0, 0, 0, 0.9) !important;
+}
+
+.apex-theme .upload-page .upload-grid {
+  gap: 1.15rem;
+}
+
+.apex-theme .upload-page .upload-zone,
+.apex-theme .upload-page .upload-folder,
+.apex-theme .upload-page .status-card,
+.apex-theme .upload-page .data-table {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  background: rgba(0, 0, 0, 0.9) !important;
+}
+
+.apex-theme .upload-page .upload-folder__drop-target {
+  border-radius: 0 !important;
+  border: 1px dashed rgba(255, 255, 255, 0.36) !important;
+  background: rgba(0, 0, 0, 0.86) !important;
+}
+
+.apex-theme .upload-page .upload-folder__drop-target.active {
+  border-color: rgba(255, 255, 255, 0.9) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+
+@media (max-width: 900px) {
+  .apex-theme .apex-connection-pill {
+    display: none;
+  }
+
+  .apex-workspace-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .apex-score-body {
+    grid-template-columns: 1fr;
+  }
+
+  .apex-timeline-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   APEX – New Component Overrides (Swarm · Nav · Pipeline · Settings)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Swarm World View ───────────────────────────────────────── */
+.apex-theme .swarm-world-view {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  background: rgba(0, 0, 0, 0.96) !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .swarm-header {
+  border-radius: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: rgba(0, 0, 0, 0.94) !important;
+  letter-spacing: 0.04em;
+  font-family: 'Inter', sans-serif;
+}
+
+.apex-theme .swarm-header h2 {
+  color: rgba(255, 255, 255, 0.92) !important;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-size: 0.82rem;
+}
+
+.apex-theme .swarm-stats {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  gap: 1.5rem;
+}
+
+.apex-theme .swarm-stats .stat {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  color: rgba(255, 255, 255, 0.82) !important;
+  box-shadow: none !important;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.apex-theme .swarm-stats .stat .value {
+  color: rgba(255, 255, 255, 0.96) !important;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.apex-theme .swarm-stats .stat .label {
+  color: rgba(255, 255, 255, 0.45) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.68rem;
+}
+
+.apex-theme .swarm-canvas-wrapper {
+  border-radius: 0 !important;
+  background: #000 !important;
+}
+
+.apex-theme .swarm-tooltip {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  background: rgba(0, 0, 0, 0.96) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.8) !important;
+  font-family: 'Inter', sans-serif;
+  backdrop-filter: blur(12px);
+}
+
+/* ── Navigation Groups & Flyouts ────────────────────────────── */
+.apex-theme .nav-group {
+  border-radius: 0 !important;
+}
+
+.apex-theme .nav-group>a,
+.apex-theme .nav-group>.nav-group-label {
+  border-radius: 0 !important;
+  color: rgba(255, 255, 255, 0.7) !important;
+  letter-spacing: 0.03em;
+  font-family: 'Inter', sans-serif;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.apex-theme .nav-group>a:hover,
+.apex-theme .nav-group>.nav-group-label:hover {
+  color: rgba(255, 255, 255, 0.95) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+
+.apex-theme .nav-group>a.active {
+  color: #fff !important;
+  border-left: 2px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+.apex-theme .nav-flyout {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: rgba(0, 0, 0, 0.96) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7) !important;
+  backdrop-filter: blur(16px);
+}
+
+.apex-theme .nav-flyout a {
+  border-radius: 0 !important;
+  color: rgba(255, 255, 255, 0.72) !important;
+  letter-spacing: 0.02em;
+  font-size: 0.78rem;
+  transition: all 0.15s ease;
+}
+
+.apex-theme .nav-flyout a:hover {
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  padding-left: 14px;
+}
+
+.apex-theme .nav-divider {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* ── Pipeline Stepper ───────────────────────────────────────── */
+.apex-theme .pipeline-stepper {
+  border-radius: 0 !important;
+  background: rgba(0, 0, 0, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  padding: 1rem;
+}
+
+.apex-theme .pipeline-stepper .step {
+  border-radius: 0 !important;
+  color: rgba(255, 255, 255, 0.5) !important;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
+
+.apex-theme .pipeline-stepper .step.active {
+  color: rgba(255, 255, 255, 0.95) !important;
+  border-left: 2px solid rgba(255, 255, 255, 0.6);
+  padding-left: 8px;
+}
+
+.apex-theme .pipeline-stepper .step.completed {
+  color: rgba(255, 255, 255, 0.7) !important;
+}
+
+.apex-theme .pipeline-stepper .step.error {
+  color: rgba(255, 210, 210, 0.9) !important;
+}
+
+.apex-theme .pipeline-stepper .step-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: transparent;
+}
+
+.apex-theme .pipeline-stepper .step.active .step-indicator {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(255, 255, 255, 0.8);
+}
+
+.apex-theme .pipeline-stepper .step.completed .step-indicator {
+  background: rgba(255, 255, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* ── Auto-Run Button ────────────────────────────────────────── */
+.apex-theme .auto-run-btn {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 0.74rem;
+  padding: 0.6rem 1.4rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: none !important;
+}
+
+.apex-theme .auto-run-btn:hover {
+  border-color: rgba(255, 255, 255, 0.7) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #fff !important;
+}
+
+.apex-theme .auto-run-btn:active {
+  background: rgba(255, 255, 255, 0.15) !important;
+}
+
+.apex-theme .auto-run-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ── Settings Page ──────────────────────────────────────────── */
+.apex-theme .settings-page {
+  border-radius: 0 !important;
+  background: rgba(0, 0, 0, 0.94) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .settings-page h1,
+.apex-theme .settings-page h2,
+.apex-theme .settings-page h3 {
+  color: rgba(255, 255, 255, 0.92) !important;
+  letter-spacing: 0.03em;
+  font-family: 'Inter', sans-serif;
+}
+
+.apex-theme .settings-page .setting-group {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: rgba(255, 255, 255, 0.02) !important;
+}
+
+.apex-theme .settings-page label {
+  color: rgba(255, 255, 255, 0.65) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.72rem;
+}
+
+.apex-theme .settings-page input,
+.apex-theme .settings-page select,
+.apex-theme .settings-page textarea {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  background: rgba(0, 0, 0, 0.8) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.apex-theme .settings-page input:focus,
+.apex-theme .settings-page select:focus,
+.apex-theme .settings-page textarea:focus {
+  border-color: rgba(255, 255, 255, 0.5) !important;
+  outline: none;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   APEX – Body-Level Overrides
+   body::before / body::after are OUTSIDE the .apex-theme wrapper
+   so they can't be reached by .apex-theme descendant selectors.
+   Use :has() to propagate the apex intent to the body element.
+   ═══════════════════════════════════════════════════════════════ */
+
+body:has(.apex-theme) {
+  background: #000 !important;
+}
+
+body:has(.apex-theme)::before,
+body:has(.apex-theme)::after {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+  opacity: 0 !important;
+}
+
+/* Override the backdrop ::after blue/amber haze */
+.apex-theme .cinematic-backdrop::after {
+  display: none !important;
+}
+
+/* Force ALL text inside .apex-theme to NOT use cyan/violet/gold
+   unless explicitly whitelisted. Kill any residual colored text. */
+.apex-theme .cinematic-header h1,
+.apex-theme .cinematic-header h1 *,
+.apex-theme .cinematic-header .eyebrow,
+.apex-theme .header-actions *,
+.apex-theme .cinematic-nav a .nav-label,
+.apex-theme .active-case-rail__chip {
+  color: inherit;
+}
+
+/* Sidebar active white bar — override any cyan left-border */
+.apex-theme .cinematic-nav a.active::before {
+  background: #fff !important;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.8) !important;
+}
+
+/* Active Case Rail chips — force monochrome */
+.apex-theme .active-case-rail__chip {
+  color: rgba(255, 255, 255, 0.62) !important;
+  border-color: transparent !important;
+}
+
+.apex-theme .active-case-rail__chip:hover,
+.apex-theme .active-case-rail__chip.is-active {
+  color: #fff !important;
+  border-color: rgba(255, 255, 255, 0.75) !important;
+}
+
+/* SETTINGS button — force monochrome */
+.apex-theme .header-actions a[href*="settings"],
+.apex-theme a[aria-label="Settings"],
+.apex-theme .header-actions a {
+  color: rgba(255, 255, 255, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+.apex-theme .header-actions a[href*="settings"]:hover,
+.apex-theme a[aria-label="Settings"]:hover,
+.apex-theme .header-actions a:hover {
+  color: #fff !important;
+  border-color: rgba(255, 255, 255, 0.55) !important;
+}
+
+/* Stabilize Tailwind/Shadcn utility surfaces inside Apex mode */
+.apex-theme :where(.bg-card, .bg-popover, .bg-secondary, .bg-muted, .bg-background, .bg-accent) {
+  background: rgba(0, 0, 0, 0.9) !important;
+}
+
+.apex-theme :where(.text-primary, .text-secondary-foreground, .text-muted-foreground, .text-foreground) {
+  color: rgba(255, 255, 255, 0.86) !important;
+}
+
+.apex-theme :where(.border-input, .border-border, .ring-ring) {
+  border-color: rgba(255, 255, 255, 0.26) !important;
+}
+
+.apex-theme .settings-page.apex-settings-page {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.9);
+  padding: 1.2rem;
+}
+
+.apex-theme .settings-shell {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: rgba(0, 0, 0, 0.9) !important;
+}
+
+.apex-theme .settings-nav {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.85);
+  padding: 0.45rem;
+}
+
+.apex-theme .settings-nav-btn {
+  border-radius: 0 !important;
+  border: 1px solid transparent !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+.apex-theme .settings-nav-btn:hover {
+  border-color: rgba(255, 255, 255, 0.36) !important;
+  color: #fff !important;
+}
+
+.apex-theme .settings-nav-btn.bg-secondary {
+  border-color: rgba(255, 255, 255, 0.66) !important;
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+.apex-theme .settings-error-banner {
+  border-radius: 0 !important;
+  border-color: rgba(255, 180, 180, 0.45) !important;
+  background: rgba(120, 20, 20, 0.22) !important;
+  color: #ffdcdc !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   APEX – NUCLEAR: Kill ALL orange / gold / warm colors
+   Forces every heading and emphasized text to monochrome white.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* All headings → white, no exceptions */
+.apex-theme h1,
+.apex-theme h2,
+.apex-theme h3,
+.apex-theme h4,
+.apex-theme h5,
+.apex-theme h6 {
+  color: #ffffff !important;
+  background: none !important;
+  -webkit-background-clip: unset !important;
+  -webkit-text-fill-color: unset !important;
+}
+
+/* Dashboard-specific heading selectors for extra specificity */
+.apex-theme .apex-identity-row h2,
+.apex-theme .apex-card-header h3,
+.apex-theme .apex-dashboard h2,
+.apex-theme .apex-dashboard h3 {
+  color: #ffffff !important;
+}
+
+/* Kill any remaining gold/orange on strong/b tags */
+.apex-theme strong,
+.apex-theme b {
+  color: inherit !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   APEX – html element background override
+   The <html> element has a gradient that leaks dark navy/blue.
+   ═══════════════════════════════════════════════════════════════ */
+html:has(.apex-theme) {
+  background: #000 !important;
+  background-image: none !important;
+}
+
+html:has(.apex-theme)::before,
+html:has(.apex-theme)::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* ------------------------------------------------------------------
+   APEX UI/UX Overhaul v2 (global consistency + upload/settings clarity)
+   ------------------------------------------------------------------ */
+.apex-theme .panel-shell,
+.apex-theme .settings-shell,
+.apex-theme .upload-page .upload-zone,
+.apex-theme .upload-page .upload-folder,
+.apex-theme .upload-page .status-card {
+  background: rgba(0, 0, 0, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .panel-shell header h2,
+.apex-theme .upload-page h2,
+.apex-theme .upload-page h3,
+.apex-theme .settings-page h2,
+.apex-theme .settings-page h3 {
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: rgba(255, 255, 255, 0.94) !important;
+}
+
+.apex-theme .panel-subtitle,
+.apex-theme .upload-page p,
+.apex-theme .settings-page p,
+.apex-theme .status-card li {
+  color: rgba(255, 255, 255, 0.66) !important;
+}
+
+.apex-theme .upload-folder__drop-target,
+.apex-theme .upload-dropzone__target {
+  border: 1px dashed rgba(255, 255, 255, 0.35) !important;
+  background: rgba(0, 0, 0, 0.8) !important;
+  min-height: 180px;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.apex-theme .upload-folder__drop-target:hover,
+.apex-theme .upload-dropzone__target:hover,
+.apex-theme .upload-folder__drop-target.active,
+.apex-theme .upload-dropzone__target.active {
+  border-color: rgba(255, 255, 255, 0.72) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+
+.apex-theme .upload-folder__actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.apex-theme .settings-page .settings-nav {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(0, 0, 0, 0.88) !important;
+}
+
+.apex-theme .settings-page .settings-nav-btn,
+.apex-theme .settings-page button,
+.apex-theme .upload-page button {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  background: rgba(0, 0, 0, 0.92) !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.apex-theme .settings-page .settings-nav-btn:hover,
+.apex-theme .settings-page button:hover,
+.apex-theme .upload-page button:hover {
+  border-color: rgba(255, 255, 255, 0.64) !important;
+  color: #fff !important;
+}
+
+.apex-theme .settings-page .settings-nav-btn.bg-secondary {
+  border-color: rgba(255, 255, 255, 0.74) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+/* Settings readability pass */
+.apex-theme .settings-page.apex-settings-page {
+  line-height: 1.45;
+}
+
+.apex-theme .settings-page h2 {
+  font-size: 2rem !important;
+  letter-spacing: 0.02em !important;
+}
+
+.apex-theme .settings-page h3 {
+  font-size: 1.12rem !important;
+  letter-spacing: 0.015em !important;
+}
+
+.apex-theme .settings-page label {
+  text-transform: none !important;
+  letter-spacing: 0.01em !important;
+  font-size: 0.84rem !important;
+  font-family: 'Inter', sans-serif !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+}
+
+.apex-theme .settings-page p,
+.apex-theme .settings-page .text-muted-foreground {
+  font-size: 0.9rem !important;
+  color: rgba(255, 255, 255, 0.74) !important;
+  letter-spacing: 0.01em !important;
+}
+
+.apex-theme .settings-page .settings-nav-btn {
+  font-size: 0.8rem !important;
+  letter-spacing: 0.06em !important;
+}
+
+.apex-theme .settings-page input,
+.apex-theme .settings-page select,
+.apex-theme .settings-page textarea {
+  font-family: 'Inter', sans-serif !important;
+  font-size: 0.92rem !important;
+  letter-spacing: 0.01em !important;
+}
+
+.apex-theme .settings-page input,
+.apex-theme .settings-page select,
+.apex-theme .settings-page textarea,
+.apex-theme .upload-page input,
+.apex-theme .upload-page select {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  background: rgba(0, 0, 0, 0.9) !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.apex-theme .settings-page input:focus,
+.apex-theme .settings-page select:focus,
+.apex-theme .settings-page textarea:focus,
+.apex-theme .upload-page input:focus,
+.apex-theme .upload-page select:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.66) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Graph / Timeline / Research / Presentation pages in Apex mode */
+.apex-theme .graph-explorer-panel,
+.apex-theme .graph-explorer,
+.apex-theme .timeline-view,
+.apex-theme .research-hub,
+.apex-theme .presentation-page {
+  background: rgba(0, 0, 0, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .graph-query-builder,
+.apex-theme .graph-snapshot-panel,
+.apex-theme .graph-facts-panel,
+.apex-theme .timeline-card,
+.apex-theme .timeline-inspector__panel,
+.apex-theme .research-panel,
+.apex-theme .presentation-card,
+.apex-theme .presentation-hud__card,
+.apex-theme .presentation-preview {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(0, 0, 0, 0.86) !important;
+  box-shadow: none !important;
+}
+
+.apex-theme .timeline-actions button,
+.apex-theme .research-panel button,
+.apex-theme .presentation-actions button,
+.apex-theme .presentation-controls button,
+.apex-theme .graph-explorer button {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  background: rgba(0, 0, 0, 0.9) !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.apex-theme .timeline-actions button:hover,
+.apex-theme .research-panel button:hover,
+.apex-theme .presentation-actions button:hover,
+.apex-theme .presentation-controls button:hover,
+.apex-theme .graph-explorer button:hover {
+  border-color: rgba(255, 255, 255, 0.72) !important;
+  color: #fff !important;
+}
+
+.apex-theme .timeline-view input,
+.apex-theme .timeline-view select,
+.apex-theme .research-hub input,
+.apex-theme .research-hub select,
+.apex-theme .research-hub textarea,
+.apex-theme .presentation-page input,
+.apex-theme .presentation-page select,
+.apex-theme .presentation-page textarea,
+.apex-theme .graph-explorer input,
+.apex-theme .graph-explorer select,
+.apex-theme .graph-explorer textarea {
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  background: rgba(0, 0, 0, 0.92) !important;
+  color: rgba(255, 255, 255, 0.9) !important;
 }

@@ -1,6 +1,7 @@
 import axios from 'axios';
+import { withApiBase } from '@/utils/apiBase';
 
-const API_BASE_URL = '/api/documents'; // Adjust if your API is hosted elsewhere
+const DOCUMENTS_API_BASE = '/documents';
 
 interface UploadDocumentResponse {
   message: string;
@@ -27,7 +28,7 @@ export const uploadDocument = async (
   formData.append('doc_type', docType);
   formData.append('file', file);
 
-  const response = await axios.post<UploadDocumentResponse>(`${API_BASE_URL}/upload`, formData, {
+  const response = await axios.post<UploadDocumentResponse>(withApiBase(`${DOCUMENTS_API_BASE}/upload`), formData, {
     headers: {
       'Content-Type': 'multipart/form-data',
     },
@@ -52,7 +53,10 @@ export const getDocument = async (
   version?: string
 ): Promise<DocumentContentResponse> => {
   const params = version ? { version } : {};
-  const response = await axios.get<DocumentContentResponse>(`${API_BASE_URL}/${caseId}/${docType}/${docId}`, { params });
+  const response = await axios.get<DocumentContentResponse>(
+    withApiBase(`${DOCUMENTS_API_BASE}/${caseId}/${docType}/${docId}`),
+    { params }
+  );
   return response.data;
 };
 
@@ -65,7 +69,7 @@ export const listDocumentVersions = async (
   docType: 'my_documents' | 'opposition_documents',
   docId: string
 ): Promise<string[]> => {
-  const response = await axios.get<string[]>(`${API_BASE_URL}/${caseId}/${docType}/${docId}/versions`);
+  const response = await axios.get<string[]>(withApiBase(`${DOCUMENTS_API_BASE}/${caseId}/${docType}/${docId}/versions`));
   return response.data;
 };
 
@@ -76,7 +80,10 @@ export const deleteDocument = async (
   version?: string
 ): Promise<{ message: string }> => {
   const params = version ? { version } : {};
-  const response = await axios.delete<{ message: string }>(`${API_BASE_URL}/${caseId}/${docType}/${docId}`, { params });
+  const response = await axios.delete<{ message: string }>(
+    withApiBase(`${DOCUMENTS_API_BASE}/${caseId}/${docType}/${docId}`),
+    { params }
+  );
   return response.data;
 };
 
@@ -156,19 +163,19 @@ export interface IngestionQueueResponse {
 }
 
 export const getIngestionStatus = async (jobId: string): Promise<IngestionStatusResponse> => {
-  const response = await axios.get<IngestionStatusResponse>(`/api/ingestion/${jobId}/status`);
+  const response = await axios.get<IngestionStatusResponse>(withApiBase(`/ingestion/${jobId}/status`));
   return response.data;
 };
 
 export const enqueueIngestionSources = async (
   sources: IngestionSourcePayload[]
 ): Promise<IngestionQueueResponse> => {
-  const response = await axios.post<IngestionQueueResponse>('/api/ingestion/sources', { sources });
+  const response = await axios.post<IngestionQueueResponse>(withApiBase('/ingestion/sources'), { sources });
   return response.data;
 };
 
 export const getIngestionConnectors = async (): Promise<IngestionConnectorCatalog> => {
-  const response = await axios.get<IngestionConnectorCatalog>('/api/ingestion/connectors');
+  const response = await axios.get<IngestionConnectorCatalog>(withApiBase('/ingestion/connectors'));
   return response.data;
 };
 
@@ -180,11 +187,13 @@ export interface FolderUploadStartResponse {
 
 export const startFolderUpload = async (
   folderName: string,
-  docType: 'my_documents' | 'opposition_documents'
+  docType: 'my_documents' | 'opposition_documents',
+  caseId?: string
 ): Promise<FolderUploadStartResponse> => {
-  const response = await axios.post<FolderUploadStartResponse>('/api/ingestion/folder/start', {
+  const response = await axios.post<FolderUploadStartResponse>(withApiBase('/ingestion/folder/start'), {
     folder_name: folderName,
     doc_type: docType,
+    case_id: caseId,
   });
   return response.data;
 };
@@ -209,7 +218,7 @@ export const startFileUpload = async (
   totalBytes: number
 ): Promise<FileUploadStartResponse> => {
   const response = await axios.post<FileUploadStartResponse>(
-    `/api/ingestion/folder/${folderId}/file/start`,
+    withApiBase(`/ingestion/folder/${folderId}/file/start`),
     {
       relative_path: relativePath,
       total_bytes: totalBytes,
@@ -226,7 +235,7 @@ export const uploadFileChunk = async (
   const formData = new FormData();
   formData.append('chunk_index', String(chunkIndex));
   formData.append('chunk', data, 'chunk.bin');
-  await axios.post(`/api/ingestion/file/${uploadId}/chunk`, formData, {
+  await axios.post(withApiBase(`/ingestion/file/${uploadId}/chunk`), formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
 };
@@ -235,14 +244,14 @@ export const completeFileUpload = async (
   uploadId: string
 ): Promise<FileUploadCompleteResponse> => {
   const response = await axios.post<FileUploadCompleteResponse>(
-    `/api/ingestion/file/${uploadId}/complete`
+    withApiBase(`/ingestion/file/${uploadId}/complete`)
   );
   return response.data;
 };
 
-export const completeFolderUpload = async (folderId: string): Promise<IngestionStatusResponse> => {
-  const response = await axios.post<IngestionStatusResponse>(
-    `/api/ingestion/folder/${folderId}/complete`
+export const completeFolderUpload = async (folderId: string): Promise<IngestionQueueResponse> => {
+  const response = await axios.post<IngestionQueueResponse>(
+    withApiBase(`/ingestion/folder/${folderId}/complete`)
   );
   return response.data;
 };
@@ -253,7 +262,7 @@ export const runIngestionStage = async (
   resumeDownstream: boolean
 ): Promise<IngestionStatusResponse> => {
   const response = await axios.post<IngestionStatusResponse>(
-    `/api/ingestion/${jobId}/stage/${stage}/run`,
+    withApiBase(`/ingestion/${jobId}/stage/${stage}/run`),
     {
       resume_downstream: resumeDownstream,
     }

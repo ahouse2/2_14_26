@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 
 type OnboardingStatus = 'active' | 'pending' | 'completed';
 type ModuleState = 'locked' | 'ready' | 'in_progress' | 'completed';
@@ -115,6 +116,7 @@ const moduleActionLabel = (state: ModuleState): string => {
 };
 
 export function TrialUniversityPanel() {
+  const navigate = useNavigate();
   const [selectedModuleId, setSelectedModuleId] = useState(modules[1]?.id ?? modules[0].id);
   const [onboardingEnabled, setOnboardingEnabled] = useState(true);
   const [currentStep, setCurrentStep] = useState(1);
@@ -251,10 +253,27 @@ export function TrialUniversityPanel() {
             </section>
           </div>
           <footer className="trial-u-detail-actions">
-            <button type="button" disabled={selectedModule.state === 'locked'}>
+            <button
+              type="button"
+              disabled={selectedModule.state === 'locked'}
+              onClick={() => navigate('/mock-trial')}
+            >
               {moduleActionLabel(selectedModule.state)} Module
             </button>
-            <button type="button" className="ghost">Open in Centcom</button>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => navigate('/centcom')}
+            >
+              Open in Centcom
+            </button>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => navigate('/forensics/default/my_documents/exampleDoc')}
+            >
+              Open Forensics Station
+            </button>
           </footer>
         </article>
       </section>

@@ -92,6 +92,32 @@ export interface GraphQueryResponse {
   confidence: number;
 }
 
+export interface GraphAutomationRunResponse {
+  case_id: string;
+  executed_queries: Array<Record<string, unknown>>;
+  community_summary: Record<string, unknown>;
+  refinement_passes: Array<Record<string, unknown>>;
+  fact_extraction: Record<string, unknown>;
+  timeline_preview: Record<string, unknown>;
+  legal_theory_brief: Record<string, unknown>;
+  strategy_brief: Record<string, unknown>;
+  seeded_graph: Record<string, unknown>;
+  automation_profile: Record<string, unknown>;
+  workflow_run?: Record<string, unknown> | null;
+}
+
+export interface GraphAutomationRunRecord {
+  run_id: string;
+  case_id: string;
+  created_at: string;
+  focus_query?: string | null;
+  summary: Record<string, unknown>;
+}
+
+export interface GraphAutomationRunListResponse {
+  runs: GraphAutomationRunRecord[];
+}
+
 export interface GraphSnapshotDiffLegacyResponse {
   baseline_snapshot_id: string;
   candidate_snapshot_id: string;
@@ -191,6 +217,48 @@ export async function queryGraph(payload: {
     query: payload.query,
     case_id: payload.caseId || null,
     limit: payload.limit ?? 12,
+  });
+  return response.data;
+}
+
+export async function runGraphAutomation(payload: {
+  caseId?: string | null;
+  focusQuery?: string;
+  cypherQueries?: string[];
+  refineIterations?: number;
+  runPipeline?: boolean;
+  pipelinePhases?: string[];
+  communicationProtocol?: string;
+  orchestrationProtocol?: string;
+  clusteringMode?: string;
+  seedNodes?: Array<Record<string, unknown>>;
+  seedEdges?: Array<Record<string, unknown>>;
+}): Promise<GraphAutomationRunResponse> {
+  const response = await axios.post<GraphAutomationRunResponse>(withBase('/graph/automation/run'), {
+    case_id: payload.caseId || null,
+    focus_query: payload.focusQuery || null,
+    cypher_queries: payload.cypherQueries ?? [],
+    refine_iterations: payload.refineIterations ?? 2,
+    run_pipeline: payload.runPipeline ?? true,
+    pipeline_phases: payload.pipelinePhases ?? ['fact_extraction', 'timeline', 'legal_theories', 'strategy'],
+    communication_protocol: payload.communicationProtocol ?? 'handoff',
+    orchestration_protocol: payload.orchestrationProtocol ?? 'hierarchical',
+    clustering_mode: payload.clusteringMode ?? 'community',
+    seed_nodes: payload.seedNodes ?? [],
+    seed_edges: payload.seedEdges ?? [],
+  });
+  return response.data;
+}
+
+export async function listGraphAutomationRuns(params: {
+  caseId?: string | null;
+  limit?: number;
+} = {}): Promise<GraphAutomationRunListResponse> {
+  const response = await axios.get<GraphAutomationRunListResponse>(withBase('/graph/automation/runs'), {
+    params: {
+      case_id: params.caseId || undefined,
+      limit: params.limit ?? 20,
+    },
   });
   return response.data;
 }

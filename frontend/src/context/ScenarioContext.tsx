@@ -52,6 +52,7 @@ interface ScenarioState {
 
 interface ScenarioContextValue {
   state: ScenarioState;
+  ensureMetadata: () => Promise<void>;
   selectScenario: (scenarioId: string) => Promise<void>;
   updateParticipant: (participantId: string, enabled: boolean) => void;
   updateVariable: (key: string, value: string) => void;
@@ -277,29 +278,22 @@ function validateConfiguration(
 export function ScenarioProvider({ children }: { children: ReactNode }): JSX.Element {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
 
-  useEffect(() => {
-    let cancelled = false;
-    const load = async (): Promise<void> => {
-      dispatch({ type: 'metadata:loading' });
-      try {
-        const response: ScenarioListResponse = await fetchScenarioMetadata();
-        if (!cancelled) {
-          dispatch({ type: 'metadata:loaded', payload: response.scenarios });
-        }
-      } catch (error) {
-        if (!cancelled) {
-          dispatch({ type: 'metadata:error', error: (error as Error).message });
-        }
-      }
-    };
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const ensureMetadata = useCallback(async (): Promise<void> => {
+    if (state.metadataStatus === 'loading' || state.metadataStatus === 'loaded') {
+      return;
+    }
+    dispatch({ type: 'metadata:loading' });
+    try {
+      const response: ScenarioListResponse = await fetchScenarioMetadata();
+      dispatch({ type: 'metadata:loaded', payload: response.scenarios });
+    } catch (error) {
+      dispatch({ type: 'metadata:error', error: (error as Error).message });
+    }
+  }, [state.metadataStatus]);
 
   const selectScenario = useCallback(
     async (scenarioId: string) => {
+      await ensureMetadata();
       if (state.scenarioStatus === 'loading' && state.scenario?.scenario_id === scenarioId) {
         return;
       }
@@ -312,7 +306,7 @@ export function ScenarioProvider({ children }: { children: ReactNode }): JSX.Ele
         dispatch({ type: 'scenario:error', error: (error as Error).message });
       }
     },
-    [state.scenarioStatus, state.scenario]
+    [ensureMetadata, state.scenarioStatus, state.scenario]
   );
 
   const updateParticipant = useCallback((participantId: string, enabled: boolean) => {
@@ -411,6 +405,7 @@ export function ScenarioProvider({ children }: { children: ReactNode }): JSX.Ele
   const value = useMemo<ScenarioContextValue>(
     () => ({
       state,
+      ensureMetadata,
       selectScenario,
       updateParticipant,
       updateVariable,
@@ -424,6 +419,7 @@ export function ScenarioProvider({ children }: { children: ReactNode }): JSX.Ele
     }),
     [
       state,
+      ensureMetadata,
       selectScenario,
       updateParticipant,
       updateVariable,

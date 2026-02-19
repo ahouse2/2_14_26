@@ -1,0 +1,30 @@
+name: Drift Check
+
+on:
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'backend/**'
+      - 'frontend/src/**'
+      - 'PROJECT_CHARTER.md'
+
+jobs:
+  drift-guard:
+    name: Architectural Drift Guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run Drift Guard
+        run: python backend/drift_guard.py
+        working-directory: ${{ github.workspace }}
+
+      - name: Charter Compliance
+        if: failure()
+        run: |
+          echo "::error::Drift Guard detected architectural violations."
+          echo "::error::Review PROJECT_CHARTER.md and fix the violations listed above."

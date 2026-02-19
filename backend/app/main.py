@@ -63,7 +63,11 @@ _include_optional_router("graph")
 _include_optional_router("workflow")
 _include_optional_router("graph_refinement")
 _include_optional_router("settings")
+_include_optional_router("dev_agent")
 _include_optional_router("knowledge")
+_include_optional_router("swarm_status", tags=["Swarm"])
+_include_optional_router("provider_health", tags=["Providers"])
+_include_optional_router("setup", tags=["Setup"])
 
 try:
     from .events import register_events

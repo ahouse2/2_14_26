@@ -1,37 +1,32 @@
-# macOS extended attributes
-._*
-**/._*
-.__*
-**/.__*
-.DS_Store
+
+# Version control
+.git
+.gitignore
 
 # Python
 __pycache__
-**/__pycache__/
 *.pyc
-**/*.pyc
 *.pyo
-**/*.pyo
-.pytest_cache
-.mypy_cache
-.coverage
-htmlcov
-
-# IDE
-.vscode
-.idea
-*.swp
-
-# Virtual environments
+*.pyd
+.Python
+env/
+venv/
+.env
 .venv
-venv
-env
+pip-log.txt
+pip-delete-this-directory.txt
 
-# Tests and docs
-tests
-docs
-*.md
+# Docker
+Dockerfile*
+docker-compose*
+.dockerignore
 
-# Git
-.git
-.gitignore
+# AppleDouble files (macOS)
+._*
+.DS_Store
+
+# Local dev
+.idea
+.vscode
+*.swp
+*.swo

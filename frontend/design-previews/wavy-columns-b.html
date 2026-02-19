@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wavy Columns B</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(110% 110% at 20% 18%, rgba(24, 26, 30, 0.44), transparent 60%),
+        radial-gradient(120% 100% at 80% 60%, rgba(39, 39, 39, 0.18), transparent 64%),
+        linear-gradient(110deg, #020202 0%, #06080c 46%, #030303 100%);
+    }
+
+    .fx { position: fixed; inset: 0; pointer-events: none; }
+
+    #lines { width: 100%; height: 100%; opacity: 0.78; }
+
+    #lines path {
+      fill: none;
+      stroke: rgba(206, 214, 226, 0.25);
+      stroke-width: 1.25;
+    }
+
+    #lines path:nth-child(3n) {
+      stroke: rgba(137, 160, 185, 0.28);
+      stroke-width: 1.45;
+    }
+
+    .scan {
+      background-image: linear-gradient(to right, rgba(255, 255, 255, 0.01) 1px, transparent 1px);
+      background-size: 6px 100%;
+      opacity: 0.24;
+    }
+
+    .vignette { box-shadow: inset 0 0 230px rgba(0, 0, 0, 0.68); }
+  </style>
+</head>
+<body>
+  <svg class="fx" id="lines" viewBox="0 0 1800 1000" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="fx scan"></div>
+  <div class="fx vignette"></div>
+
+  <script>
+    const svg = document.getElementById('lines');
+    const NS = 'http://www.w3.org/2000/svg';
+    const H = 1000;
+    const bases = [];
+
+    let x = -120;
+    while (x < 2080) {
+      x += 30 + Math.random() * 62;
+      bases.push(x);
+    }
+
+    const paths = bases.map(() => {
+      const p = document.createElementNS(NS, 'path');
+      svg.appendChild(p);
+      return p;
+    });
+
+    const freqA = 0.011;
+    const freqB = 0.0042;
+    const ampA = 13;
+    const ampB = 6;
+
+    function render(phase, drift) {
+      for (let i = 0; i < bases.length; i++) {
+        const baseX = bases[i] + drift;
+        let d = `M ${baseX.toFixed(2)} -50 `;
+        for (let y = -50; y <= H + 50; y += 17) {
+          const wobble = Math.sin(y * freqA + phase) * ampA + Math.cos(y * freqB + phase * 0.55) * ampB;
+          d += `L ${(baseX + wobble).toFixed(2)} ${y.toFixed(2)} `;
+        }
+        paths[i].setAttribute('d', d);
+      }
+    }
+
+    const start = performance.now();
+    function tick(now) {
+      const t = (now - start) / 1000;
+      render(t * 0.5, -(t * 12) % 280);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

@@ -1,24 +1,8 @@
-# macOS extended attributes
-._*
-**/._*
-.__*
-**/.__*
-.DS_Store
-
-# Dependencies
 node_modules
-
-# Build
 dist
-
-# IDE
-.vscode
-.idea
-
-# Git
+coverage
 .git
 .gitignore
-
-# Test
-coverage
-.vitest
+.dockerignore
+._*
+**/.DS_Store

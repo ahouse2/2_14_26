@@ -27,10 +27,14 @@ backups/
 build_logs/*.jsonl
 logs/build_logs/smoke_report_*.json
 logs/build_logs/smoke_report_*.md
+logs/build_logs/*.png
+api_logs*.txt
 coverage.xml
 .coverage
 htmlcov/
 pytest-backend.xml
+backend/.pytest_cache/
+dev.db
 
 # Misc
 .DS_Store

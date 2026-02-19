@@ -15,6 +15,9 @@ import ServiceOfProcessPage from '@/pages/ServiceOfProcessPage';
 import InCourtPresentationPage from '@/pages/InCourtPresentationPage';
 import CaseWorkflowPage from '@/pages/CaseWorkflowPage';
 import CentcomWarRoomPage from '@/pages/CentcomWarRoomPage';
+import SettingsPage from '@/pages/SettingsPage';
+import SwarmWorldViewPage from '@/pages/SwarmWorldViewPage';
+import { DevTeamProvider } from '@/context/DevTeamContext';
 
 export function App() {
   const id = useId(); // Keep useId if it's used elsewhere in Layout or children
@@ -31,7 +34,14 @@ export function App() {
           <Route path="/mock-trial" element={<MockTrialArenaPage />} />
           <Route path="/live-chat" element={<LiveCoCounselChatPage />} />
           <Route path="/design-system" element={<DesignSystemPage />} />
-          <Route path="/dev-team" element={<DevTeamPage />} />
+          <Route
+            path="/dev-team"
+            element={
+              <DevTeamProvider>
+                <DevTeamPage />
+              </DevTeamProvider>
+            }
+          />
           {/* New route for Forensics Report */}
           <Route path="/forensics/:caseId/:docType/:docId" element={<ForensicsReportPage />} />
           <Route path="/drafting" element={<DocumentDraftingPage />} />
@@ -39,6 +49,8 @@ export function App() {
           <Route path="/in-court-presentation" element={<InCourtPresentationPage />} />
           <Route path="/workflow" element={<CaseWorkflowPage />} />
           <Route path="/centcom" element={<CentcomWarRoomPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/swarm" element={<SwarmWorldViewPage />} />
           {/* Add a catch-all for 404 or redirect to dashboard */}
           <Route path="*" element={<DashboardPage />} />
         </Routes>

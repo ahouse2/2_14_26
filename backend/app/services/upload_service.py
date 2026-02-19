@@ -27,11 +27,14 @@ class UploadService:
         self._folders_root.mkdir(parents=True, exist_ok=True)
         self._uploads_root.mkdir(parents=True, exist_ok=True)
 
-    def start_folder_upload(self, folder_name: str, doc_type: str) -> Dict[str, Any]:
+    def start_folder_upload(self, folder_name: str, doc_type: str, case_id: str | None = None) -> Dict[str, Any]:
         folder_id = uuid4().hex
-        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
-        case_slug = sanitise_identifier(folder_name or "case")
-        case_id = f"{case_slug}-{timestamp}"
+        if case_id:
+            case_id = sanitise_identifier(case_id)
+        else:
+            timestamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+            case_slug = sanitise_identifier(folder_name or "case")
+            case_id = f"{case_slug}-{timestamp}"
         folder_dir = self._folder_dir(folder_id)
         (folder_dir / "files").mkdir(parents=True, exist_ok=True)
         (folder_dir / "chunks").mkdir(parents=True, exist_ok=True)

@@ -109,6 +109,7 @@ export interface CredentialSettingsUpdatePayload {
   lacs_api_key?: string | null;
   caselaw_api_key?: string | null;
   research_browser_api_key?: string | null;
+  youcom_api_key?: string | null;
 }
 
 export interface AppearanceSettingsUpdatePayload {
@@ -829,4 +830,16 @@ export interface DevAgentApplyResponse {
   task: DevAgentTask;
   execution: SandboxExecution;
   metrics: DevAgentMetrics;
+}
+
+export interface ProviderHealth {
+  status: 'ok' | 'unreachable' | 'no_key';
+  latency_ms: number | null;
+  display_name: string;
+  signup_url?: string | null;
+  setup_hint?: string | null;
+}
+
+export interface ProviderHealthResponse {
+  providers: Record<string, ProviderHealth>;
 }

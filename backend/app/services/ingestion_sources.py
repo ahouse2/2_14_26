@@ -18,6 +18,7 @@ from fastapi import HTTPException, status
 
 from ..config import Settings
 from ..models.api import IngestionSource
+from ..storage.settings_store import SettingsStore
 from ..utils.credentials import CredentialRegistry
 
 import httpx
@@ -520,7 +521,7 @@ class CourtListenerSourceConnector(BaseSourceConnector):
 
 
 class WebSearchSourceConnector(BaseSourceConnector):
-    _DEFAULT_ENDPOINT = "https://api.search.brave.com/res/v1/web/search"
+    _DEFAULT_ENDPOINT = "https://ydc-index.io/v1/search"
     _MAX_PAGE_SIZE = 20
 
     def __init__(
@@ -537,28 +538,45 @@ class WebSearchSourceConnector(BaseSourceConnector):
         cache_dir = self.settings.ingestion_workspace_dir / "_cache" / "websearch"
         self._cache = cache or DigestCache(cache_dir)
         self._client_factory = client_factory or (lambda: httpx.AsyncClient(timeout=timeout))
+        self._settings_store = SettingsStore(
+            self.settings.settings_store_path,
+            self.settings.manifest_encryption_key_path,
+        )
 
     def materialize(self, job_id: str, index: int, source: IngestionSource) -> MaterializedSource:
-        if not source.credRef:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Web search source requires credRef")
-        credentials = self._load_credentials(source.credRef)
+        credentials: Dict[str, str] = {}
+        if source.credRef:
+            credentials = self._load_credentials(source.credRef)
         query = (source.path or credentials.get("query") or "").strip()
         if not query:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Web search source requires a query via path or credential",
             )
+        provider = (credentials.get("provider") or self.settings.research_browser_provider or "youcom").strip().lower()
         api_key = credentials.get("api_key") or credentials.get("token")
+        if not api_key:
+            api_key = self._operator_api_key(provider)
         if not api_key:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Web search credential must provide api_key",
+                detail="Web search provider requires api_key",
             )
-        endpoint = credentials.get("endpoint") or self._DEFAULT_ENDPOINT
+        endpoint = credentials.get("endpoint") or self._default_endpoint(provider)
         page_size = self._clamp_int(credentials.get("page_size", 10), 1, self._MAX_PAGE_SIZE)
         max_pages = self._clamp_int(credentials.get("max_pages", 1), 1, 5)
+        language = (credentials.get("language") or "EN").strip() or "EN"
         workspace = self._workspace(job_id, index, "websearch")
-        coroutine = self._materialize_async(endpoint, query, api_key, page_size, max_pages, workspace)
+        coroutine = self._materialize_async(
+            endpoint,
+            query,
+            api_key,
+            page_size,
+            max_pages,
+            workspace,
+            provider=provider,
+            language=language,
+        )
         CourtListenerSourceConnector._run_async(coroutine)
         origin = f"websearch:{query}"
         return MaterializedSource(root=workspace, source=source, origin=origin)
@@ -571,17 +589,22 @@ class WebSearchSourceConnector(BaseSourceConnector):
         page_size: int,
         max_pages: int,
         workspace: Path,
+        *,
+        provider: str,
+        language: str,
     ) -> None:
-        headers = {
-            "User-Agent": "CoCounsel-Ingestion/1.0",
-            "Accept": "application/json",
-            "Authorization": f"Bearer {api_key}",
-        }
+        headers = self._headers(provider, api_key)
         page = 0
         total = 0
         async with self._client_factory() as client:
             while page < max_pages:
-                params = {"q": query, "count": page_size, "offset": page * page_size}
+                params = self._params(
+                    provider,
+                    query,
+                    page_size,
+                    page,
+                    language=language,
+                )
                 response = await client.get(endpoint, headers=headers, params=params)
                 if response.status_code >= 400:
                     detail = response.text or f"HTTP {response.status_code}"
@@ -590,7 +613,7 @@ class WebSearchSourceConnector(BaseSourceConnector):
                         detail=f"Web search request failed: {detail}",
                     )
                 payload = response.json()
-                results = self._extract_results(payload)
+                results = self._extract_results(payload, provider=provider)
                 if not results:
                     break
                 for rank, item in enumerate(results):
@@ -615,7 +638,13 @@ class WebSearchSourceConnector(BaseSourceConnector):
         title = str(item.get("title") or item.get("name") or f"result-{page}-{rank}")
         url = str(item.get("url") or item.get("link") or "")
         snippet = str(item.get("snippet") or item.get("description") or "")
-        content = str(item.get("content") or snippet or "")
+        page_payload = item.get("page")
+        markdown = ""
+        html = ""
+        if isinstance(page_payload, dict):
+            markdown = str(page_payload.get("markdown") or "")
+            html = str(page_payload.get("html") or page_payload.get("raw_html") or "")
+        content = str(item.get("content") or markdown or snippet or "")
         slug = _slugify(title)
         digest_seed = url or f"{title}:{snippet}"
         digest = sha256(digest_seed.encode("utf-8")).hexdigest()
@@ -632,6 +661,8 @@ class WebSearchSourceConnector(BaseSourceConnector):
             "url": url,
             "snippet": snippet,
             "content": content,
+            "markdown": markdown,
+            "html": html,
             "query": query,
             "rank": rank + 1 + page * page_size,
         }
@@ -643,13 +674,74 @@ class WebSearchSourceConnector(BaseSourceConnector):
             extra={"slug": slug, "digest": digest, "destination": str(destination)},
         )
 
-    def _extract_results(self, payload: Dict[str, object]) -> List[Dict[str, object]]:
+    def _extract_results(self, payload: Dict[str, object], *, provider: str) -> List[Dict[str, object]]:
+        if provider == "youcom":
+            results = payload.get("results")
+            if isinstance(results, dict):
+                web_results = results.get("web")
+                if isinstance(web_results, list):
+                    return [dict(item) for item in web_results]
         if "results" in payload and isinstance(payload["results"], list):
             return [dict(item) for item in payload["results"]]
         web_section = payload.get("web")
         if isinstance(web_section, dict) and isinstance(web_section.get("results"), list):
             return [dict(item) for item in web_section["results"]]
         return []
+
+    def _default_endpoint(self, provider: str) -> str:
+        if provider == "youcom":
+            return self.settings.youcom_search_endpoint or self._DEFAULT_ENDPOINT
+        return self._DEFAULT_ENDPOINT
+
+    def _operator_api_key(self, provider: str) -> str | None:
+        state = self._settings_store.load()
+        credentials = state.get("credentials", {}) if isinstance(state, dict) else {}
+        if not isinstance(credentials, dict):
+            credentials = {}
+        if provider == "youcom":
+            for candidate in (
+                credentials.get("youcom_api_key"),
+                credentials.get("research_browser_api_key"),
+                self.settings.youcom_api_key,
+            ):
+                token = str(candidate or "").strip()
+                if token:
+                    return token
+            return None
+        token = str(credentials.get("research_browser_api_key") or "").strip()
+        return token or None
+
+    @staticmethod
+    def _headers(provider: str, api_key: str) -> Dict[str, str]:
+        headers = {
+            "User-Agent": "CoCounsel-Ingestion/1.0",
+            "Accept": "application/json",
+        }
+        if provider == "youcom":
+            headers["X-API-Key"] = api_key
+        else:
+            headers["Authorization"] = f"Bearer {api_key}"
+        return headers
+
+    @staticmethod
+    def _params(
+        provider: str,
+        query: str,
+        page_size: int,
+        page: int,
+        *,
+        language: str,
+    ) -> Dict[str, object]:
+        if provider == "youcom":
+            return {
+                "query": query,
+                "count": page_size,
+                "offset": page * page_size,
+                "language": language,
+                "livecrawl": "web",
+                "livecrawl_formats": "markdown,html",
+            }
+        return {"q": query, "count": page_size, "offset": page * page_size}
 
 
 

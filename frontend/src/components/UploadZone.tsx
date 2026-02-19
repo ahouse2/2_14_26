@@ -120,7 +120,7 @@ export function UploadZone() {
         <div className="upload-copy">
           <div className="upload-icon">📁</div>
           <p className="upload-title">Drag & Drop or Browse Files</p>
-          <p className="upload-subtitle">{uploadedFile ? uploadedFile.name : 'Max size 50MB'}</p>
+          <p className="upload-subtitle">{uploadedFile ? uploadedFile.name : 'Chunked upload enabled (no hard file size cap)'}</p>
           {isUploading && (
             <div className="progress-cinematic mt-2">
               <div className="progress-fill" style={{ width: `${uploadProgress}%` }}></div>

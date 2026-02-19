@@ -48,6 +48,8 @@ from .timeline import EnrichmentStats, TimelineService
 from .vector import VectorService, get_vector_service
 from backend.ingestion.metrics import record_job_transition, record_queue_event
 from backend.ingestion.loader_registry import LoaderRegistry
+from backend.ingestion.settings import LlamaIndexRuntimeConfig, build_runtime_config
+from .settings import get_settings_service
 from backend.ingestion.ocr import OcrEngine
 from backend.ingestion.pipeline import run_ingestion_pipeline
 from backend.ingestion.settings import build_runtime_config
@@ -150,14 +152,26 @@ class IngestionService:
         self.graph_service = graph_service or get_graph_service()
         self.timeline_store = timeline_store or TimelineStore(self.settings.timeline_path)
         self.job_store = job_store or JobStore(self.settings.job_store_dir)
-        records_root = self.settings.document_store_dir / "records"
+        records_root = self.settings.document_storage_path / "records"
         self.document_store = document_store or DocumentRecordStore(records_root)
         self.forensics_service = forensics_service or ForensicsService()
         self.credential_registry = CredentialRegistry(self.settings.credentials_registry_path)
         self.executor = executor or _DEFAULT_EXECUTOR
         self.worker = worker
+        from .settings import get_settings_service
+
         self.audit = get_audit_trail()
-        self.runtime_config = build_runtime_config(self.settings)
+        
+        # Resolve dynamic configuration overrides
+        try:
+            settings_service = get_settings_service()
+            snapshot = settings_service.snapshot()
+            defaults = snapshot.providers.defaults
+        except Exception:
+            self.logger.exception("Failed to resolve dynamic settings; falling back to static configuration")
+            defaults = {}
+
+        self.runtime_config = build_runtime_config(self.settings, defaults=defaults)
         self.ocr_engine = OcrEngine(self.runtime_config.ocr, self.logger.getChild("ocr"))
         self.loader_registry = LoaderRegistry(
             self.runtime_config,
@@ -511,6 +525,17 @@ class IngestionService:
             self._update_stage_status(job_record, stage_names, "running")
             self._touch_job(job_record)
             self.job_store.write_job(job_id, job_record)
+
+            # Rebuild runtime config for this specific job to pick up latest settings
+            try:
+                settings_snapshot = get_settings_service().snapshot()
+                job_runtime_config = build_runtime_config(
+                    self.settings, defaults=settings_snapshot.providers.defaults
+                )
+            except Exception:
+                self.logger.exception("Failed to rebuild runtime config, falling back to default")
+                job_runtime_config = self.runtime_config
+
             try:
                 for index, source in enumerate(request.sources):
                     current_source_type = source.type
@@ -530,6 +555,7 @@ class IngestionService:
                             materialized,
                             start_stage=start_stage,
                             stop_stage=stop_stage,
+                            runtime_config=job_runtime_config,
                         )
                     source_duration = (perf_counter() - source_started) * 1000.0
                     _ingestion_source_duration.record(
@@ -890,6 +916,7 @@ class IngestionService:
         *,
         start_stage: str | None = None,
         stop_stage: str | None = None,
+        runtime_config: LlamaIndexRuntimeConfig | None = None,
     ) -> Tuple[
         List[IngestedDocument],
         List[TimelineEvent],
@@ -908,7 +935,7 @@ class IngestionService:
             materialized.source,
             origin,
             registry=self.loader_registry,
-            runtime_config=self.runtime_config,
+            runtime_config=runtime_config or self.runtime_config,
             start_stage=start_stage,
             stop_stage=stop_stage,
         )
@@ -942,8 +969,8 @@ class IngestionService:
                 {
                     "checksum_sha256": checksum,
                     "chunk_count": len(doc_result.nodes),
-                    "embedding_model": self.runtime_config.embedding.model,
-                    "embedding_provider": self.runtime_config.embedding.provider.value,
+                    "embedding_model": (runtime_config or self.runtime_config).embedding.model,
+                    "embedding_provider": (runtime_config or self.runtime_config).embedding.provider.value,
                     "ocr_engine": doc_result.loaded.ocr.engine if doc_result.loaded.ocr else None,
                     "ocr_confidence": doc_result.loaded.ocr.confidence if doc_result.loaded.ocr else None,
                 }

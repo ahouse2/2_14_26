@@ -16,6 +16,7 @@ import {
   ThemePreference,
 } from '@/types';
 import {
+  HttpError,
   fetchModelCatalog,
   fetchSettingsSnapshot,
   refreshModelCatalog as refreshModelCatalogApi,
@@ -23,6 +24,19 @@ import {
 } from '@/utils/apiClient';
 
 const THEME_STORAGE_KEY = 'cocounsel-theme';
+const SETTINGS_CACHE_KEY = 'cocounsel-settings-cache-v1';
+
+const FALLBACK_PROVIDER_IDS = [
+  'openrouter',
+  'openai',
+  'gemini',
+  'huggingface',
+  'ollama',
+  'lmstudio',
+  'localai',
+  'llama.cpp',
+  'gguf-local',
+];
 
 type ResolvedModel = {
   providerId: string;
@@ -87,12 +101,150 @@ function formatError(error: unknown): string {
   }
 }
 
+function loadCachedSettings(): SettingsSnapshot | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_CACHE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as SettingsSnapshot;
+  } catch {
+    return null;
+  }
+}
+
+function persistCachedSettings(snapshot: SettingsSnapshot): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    window.localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Non-fatal cache write failure.
+  }
+}
+
+function toDisplayName(providerId: string): string {
+  if (providerId === 'llama.cpp') return 'llama.cpp';
+  if (providerId === 'gguf-local') return 'Local GGUF Runner';
+  return providerId
+    .split(/[-_]/g)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function buildFallbackCatalog(): ProviderCatalogEntry[] {
+  return FALLBACK_PROVIDER_IDS.map((id) => ({
+    id,
+    display_name: toDisplayName(id),
+    capabilities: ['chat', 'embeddings', 'vision'],
+    models: [],
+  }));
+}
+
+function createFallbackSnapshot(theme: ThemePreference): SettingsSnapshot {
+  const available = buildFallbackCatalog();
+  return {
+    providers: {
+      primary: 'openrouter',
+      secondary: 'ollama',
+      defaults: {},
+      api_base_urls: {},
+      local_runtime_paths: {},
+      modules: [
+        'ingestion',
+        'forensics',
+        'graph',
+        'timeline',
+        'research',
+        'strategy',
+        'drafting',
+        'presentation',
+        'voice',
+        'qa',
+        'centcom',
+      ],
+      module_overrides: {},
+      available,
+    },
+    credentials: { providers: [], services: {} },
+    appearance: { theme },
+    updated_at: null,
+  };
+}
+
+function mergeMap(base: Record<string, string>, patch?: Record<string, string | null>): Record<string, string> {
+  if (!patch) return base;
+  const next = { ...base };
+  Object.entries(patch).forEach(([key, value]) => {
+    if (value === null) {
+      delete next[key];
+    } else {
+      next[key] = value;
+    }
+  });
+  return next;
+}
+
+function applyUpdateLocally(current: SettingsSnapshot, payload: SettingsUpdatePayload): SettingsSnapshot {
+  const providers = payload.providers;
+  const credentials = payload.credentials;
+  const appearance = payload.appearance;
+  return {
+    ...current,
+    providers: {
+      ...current.providers,
+      primary: providers?.primary ?? current.providers.primary,
+      secondary: providers?.secondary ?? current.providers.secondary,
+      defaults: mergeMap(current.providers.defaults ?? {}, providers?.defaults),
+      api_base_urls: mergeMap(current.providers.api_base_urls ?? {}, providers?.api_base_urls),
+      local_runtime_paths: mergeMap(current.providers.local_runtime_paths ?? {}, providers?.local_runtime_paths),
+      module_overrides: providers?.module_overrides ?? current.providers.module_overrides,
+    },
+    appearance: {
+      ...current.appearance,
+      theme: appearance?.theme ?? current.appearance.theme,
+    },
+    credentials: {
+      ...current.credentials,
+      ...(
+        credentials
+          ? {
+              services: {
+                ...current.credentials.services,
+                ...Object.fromEntries(
+                  Object.entries(credentials)
+                    .filter(([key]) => key !== 'provider_api_keys')
+                    .map(([key, value]) => [key.replace(/_api_key$|_token$/g, ''), Boolean(value)])
+                ),
+              },
+            }
+          : {}
+      ),
+    },
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<T>((_, reject) => {
+    timeoutId = setTimeout(() => reject(new Error(message)), timeoutMs);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
+  }) as Promise<T>;
+}
+
 export function SettingsProvider({ children }: { children: ReactNode }): JSX.Element {
-  const [loading, setLoading] = useState(true);
+  const [settings, setSettings] = useState<SettingsSnapshot | null>(() => loadCachedSettings());
+  const [loading, setLoading] = useState(settings === null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | undefined>();
-  const [settings, setSettings] = useState<SettingsSnapshot | null>(null);
-  const [catalog, setCatalog] = useState<ProviderCatalogEntry[]>([]);
+  const [catalog, setCatalog] = useState<ProviderCatalogEntry[]>(() => settings?.providers.available ?? []);
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>(getInitialTheme);
 
   useEffect(() => {
@@ -122,24 +274,35 @@ export function SettingsProvider({ children }: { children: ReactNode }): JSX.Ele
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [snapshot, catalogEntries] = await Promise.all([
-        fetchSettingsSnapshot(),
-        fetchModelCatalog().catch(() => null),
-      ]);
+      const snapshot = await fetchSettingsSnapshot();
       setSettings(snapshot);
-      if (catalogEntries && catalogEntries.length > 0) {
-        setCatalog(catalogEntries);
-      } else {
-        setCatalog(snapshot.providers.available ?? []);
-      }
+      setCatalog(snapshot.providers.available ?? []);
+      persistCachedSettings(snapshot);
       setError(undefined);
+
+      // Don't block settings interactivity on external provider catalog fetches.
+      void withTimeout(fetchModelCatalog(), 7000, 'Model catalog refresh timed out')
+        .then((catalogEntries) => {
+          if (catalogEntries.length > 0) {
+            setCatalog(catalogEntries);
+          }
+        })
+        .catch(() => {
+          // Keep local snapshot catalog fallback silently.
+        });
     } catch (err) {
       setError(formatError(err));
-      setSettings(null);
+      // Keep prior/cached settings so controls remain usable if backend auth/network blips.
+      if (!settings) {
+        const fallback = createFallbackSnapshot(themePreference);
+        setSettings(fallback);
+        setCatalog(fallback.providers.available ?? []);
+        persistCachedSettings(fallback);
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [settings, themePreference]);
 
   useEffect(() => {
     void refresh();
@@ -151,6 +314,7 @@ export function SettingsProvider({ children }: { children: ReactNode }): JSX.Ele
       try {
         const snapshot = await updateSettingsSnapshot(payload);
         setSettings(snapshot);
+        persistCachedSettings(snapshot);
         setCatalog((entries) => {
           if (entries.length === 0) {
             return snapshot.providers.available ?? [];
@@ -159,18 +323,33 @@ export function SettingsProvider({ children }: { children: ReactNode }): JSX.Ele
         });
         setError(undefined);
       } catch (err) {
+        if (err instanceof HttpError && err.status === 422) {
+          setError(formatError(err));
+          throw err;
+        }
+        if (settings) {
+          const optimistic = applyUpdateLocally(settings, payload);
+          setSettings(optimistic);
+          persistCachedSettings(optimistic);
+          setError('Settings saved locally. Backend access is restricted right now; retry when API auth is available.');
+          return;
+        }
         setError(formatError(err));
         throw err;
       } finally {
         setSaving(false);
       }
     },
-    []
+    [settings]
   );
 
   const refreshModelCatalog = useCallback(async (providerId: string) => {
     try {
-      const refreshed = await refreshModelCatalogApi(providerId);
+      const refreshed = await withTimeout(
+        refreshModelCatalogApi(providerId),
+        12000,
+        `Refreshing ${providerId} model catalog timed out`
+      );
       setCatalog(refreshed);
       setError(undefined);
     } catch (err) {
@@ -185,16 +364,13 @@ export function SettingsProvider({ children }: { children: ReactNode }): JSX.Ele
       setThemePreferenceState(theme);
       const payload: SettingsUpdatePayload = { appearance: { theme } as AppearanceSettingsUpdatePayload };
       try {
-        const snapshot = await updateSettingsSnapshot(payload);
-        setSettings(snapshot);
-        setError(undefined);
+        await updateSettings(payload);
       } catch (err) {
         setThemePreferenceState(previous);
         setError(formatError(err));
-        throw err;
       }
     },
-    [themePreference]
+    [themePreference, updateSettings]
   );
 
   const catalogSource = catalog.length > 0 ? catalog : settings?.providers.available ?? [];

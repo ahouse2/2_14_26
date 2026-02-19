@@ -21,12 +21,48 @@ function withBase(path: string): string {
   return `${BASE}${path}`;
 }
 
+function isHtmlPayload(payload: string): boolean {
+  const trimmed = payload.trim().toLowerCase();
+  return trimmed.startsWith('<!doctype') || trimmed.startsWith('<html');
+}
+
+async function parseJsonResponse<T>(response: Response, action: string): Promise<T> {
+  const contentType = response.headers.get('content-type') ?? '';
+  const text = await response.text();
+
+  if (!response.ok) {
+    let detail = '';
+    if (contentType.includes('application/json') && text) {
+      try {
+        const parsed = JSON.parse(text) as { detail?: string; error?: string; message?: string };
+        detail = parsed.detail ?? parsed.error ?? parsed.message ?? '';
+      } catch {
+        // Keep generic error message when JSON parsing fails.
+      }
+    } else if (isHtmlPayload(text)) {
+      detail = 'API route returned HTML; backend may be offline or API base/proxy is misconfigured.';
+    }
+    const suffix = detail ? `: ${detail}` : '';
+    throw new Error(`${action} failed (${response.status})${suffix}`);
+  }
+
+  if (!contentType.includes('application/json')) {
+    if (isHtmlPayload(text)) {
+      throw new Error(`${action} unavailable: received HTML instead of JSON. Check backend routing.`);
+    }
+    throw new Error(`${action} returned non-JSON payload.`);
+  }
+
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(`${action} returned malformed JSON.`);
+  }
+}
+
 export async function fetchCourtProviderStatus(): Promise<CourtProviderStatusResponse> {
   const response = await fetch(withBase('/courts/providers'));
-  if (!response.ok) {
-    throw new Error(`Failed to load court provider status (${response.status})`);
-  }
-  return response.json();
+  return parseJsonResponse<CourtProviderStatusResponse>(response, 'Court provider status');
 }
 
 export async function searchCourtRecords(
@@ -37,10 +73,7 @@ export async function searchCourtRecords(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  if (!response.ok) {
-    throw new Error(`Court search failed (${response.status})`);
-  }
-  return response.json();
+  return parseJsonResponse<CourtSearchResponsePayload>(response, 'Court search');
 }
 
 export async function fetchCourtSyncStatus(caseId: string, jurisdiction?: string): Promise<CourtSyncStatusPayload> {
@@ -49,10 +82,7 @@ export async function fetchCourtSyncStatus(caseId: string, jurisdiction?: string
     params.set('jurisdiction', jurisdiction);
   }
   const response = await fetch(withBase(`/courts/sync/status?${params.toString()}`));
-  if (!response.ok) {
-    throw new Error(`Court sync status failed (${response.status})`);
-  }
-  return response.json();
+  return parseJsonResponse<CourtSyncStatusPayload>(response, 'Court sync status');
 }
 
 export async function fetchCourtPaymentQueue(caseId?: string): Promise<CourtPaymentQueuePayload> {
@@ -63,10 +93,7 @@ export async function fetchCourtPaymentQueue(caseId?: string): Promise<CourtPaym
   const query = params.toString();
   const suffix = query ? `?${query}` : '';
   const response = await fetch(withBase(`/courts/payments/queue${suffix}`));
-  if (!response.ok) {
-    throw new Error(`Court payment queue failed (${response.status})`);
-  }
-  return response.json();
+  return parseJsonResponse<CourtPaymentQueuePayload>(response, 'Court payment queue');
 }
 
 export async function authorizeCourtPayment(
@@ -82,8 +109,5 @@ export async function authorizeCourtPayment(
       approved_by: 'centcom-ui',
     }),
   });
-  if (!response.ok) {
-    throw new Error(`Court payment authorize failed (${response.status})`);
-  }
-  return response.json();
+  return parseJsonResponse<CourtPaymentAuthorizePayload>(response, 'Court payment authorize');
 }

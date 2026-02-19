@@ -21,6 +21,7 @@ import {
   VoicePersona,
   VoiceSession,
   VoiceSessionResponse,
+  ProviderHealthResponse,
   DevAgentApplyResponse,
   DevAgentProposalListResponse,
   SettingsSnapshot,
@@ -30,16 +31,22 @@ import {
 
 const BASE = (() => {
   if (typeof __API_BASE__ !== 'undefined' && __API_BASE__) {
-    return __API_BASE__;
+    return __API_BASE__.replace(/\/$/, '');
   }
-  if (typeof window !== 'undefined') {
-    return window.location.origin;
+  const envBase = import.meta.env.VITE_API_BASE_URL as string | undefined;
+  if (envBase) {
+    return envBase.replace(/\/$/, '');
   }
-  return '';
+  return '/api';
 })();
 
+function isAbsoluteBase(value: string): boolean {
+  return /^https?:\/\//i.test(value);
+}
+
 function withBase(path: string): string {
-  return `${BASE}${path}`;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${BASE}${normalized}`;
 }
 
 export class HttpError extends Error {
@@ -67,6 +74,27 @@ async function readErrorDetail(response: Response): Promise<unknown> {
     } catch {
       return undefined;
     }
+  }
+}
+
+function isHtmlText(value: string): boolean {
+  const trimmed = value.trim().toLowerCase();
+  return trimmed.startsWith('<!doctype') || trimmed.startsWith('<html');
+}
+
+async function parseJsonPayload<T>(response: Response, action: string): Promise<T> {
+  const contentType = response.headers.get('content-type') ?? '';
+  const text = await response.text();
+  if (!contentType.includes('application/json')) {
+    if (isHtmlText(text)) {
+      throw new Error(`${action} unavailable: received HTML instead of JSON. Check backend routing.`);
+    }
+    throw new Error(`${action} returned non-JSON payload.`);
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(`${action} returned malformed JSON.`);
   }
 }
 
@@ -299,7 +327,7 @@ export async function fetchTimeline(
   if (!response.ok) {
     throw new Error(`Timeline request failed with status ${response.status}`);
   }
-  return (await response.json()) as TimelineResponse;
+  return parseJsonPayload<TimelineResponse>(response, 'Timeline request');
 }
 
 export async function exportTimeline(payload: {
@@ -321,7 +349,7 @@ export async function exportTimeline(payload: {
   if (!response.ok) {
     throw new Error(`Timeline export failed (${response.status})`);
   }
-  return (await response.json()) as TimelineExportResponse;
+  return parseJsonPayload<TimelineExportResponse>(response, 'Timeline export');
 }
 
 export async function fetchStoryboard(
@@ -341,7 +369,7 @@ export async function fetchStoryboard(
   if (!response.ok) {
     throw new Error(`Storyboard request failed (${response.status})`);
   }
-  return (await response.json()) as StoryboardResponse;
+  return parseJsonPayload<StoryboardResponse>(response, 'Storyboard request');
 }
 
 export async function exportStoryboardWeb(payload: {
@@ -358,11 +386,32 @@ export async function exportStoryboardWeb(payload: {
   if (!response.ok) {
     throw new Error(`Storyboard export failed (${response.status})`);
   }
-  return (await response.json()) as TimelineExportResponse;
+  return parseJsonPayload<TimelineExportResponse>(response, 'Storyboard export');
 }
 
 export async function fetchDevAgentBacklog(): Promise<DevAgentProposalListResponse> {
-  const response = await fetch(withBase('/dev-agent/proposals'));
+  let response = await fetch(withBase('/dev_agent/proposals'));
+  if (response.status === 404) {
+    // Backward-compatible fallback for older route naming.
+    response = await fetch(withBase('/dev-agent/proposals'));
+  }
+  if (response.status === 404) {
+    return {
+      backlog: [],
+      metrics: {
+        generated_at: new Date().toISOString(),
+        total_tasks: 0,
+        triaged_tasks: 0,
+        rollout_pending: 0,
+        validated_proposals: 0,
+        quality_gate_pass_rate: 0,
+        velocity_per_day: 0,
+        active_rollouts: 0,
+        ci_workflows: [],
+        feature_toggles: [],
+      },
+    };
+  }
   if (response.status === 401 || response.status === 403) {
     throw new HttpError('Dev Team backlog access denied.', response.status, await readErrorDetail(response));
   }
@@ -377,11 +426,25 @@ export async function fetchDevAgentBacklog(): Promise<DevAgentProposalListRespon
 }
 
 export async function applyDevAgentProposal(proposalId: string): Promise<DevAgentApplyResponse> {
-  const response = await fetch(withBase('/dev-agent/apply'), {
+  let response = await fetch(withBase(`/dev_agent/proposals/${proposalId}/apply`), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ proposal_id: proposalId }),
   });
+  if (response.status === 404) {
+    // Backward-compatible fallback for older route naming.
+    response = await fetch(withBase('/dev-agent/apply'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ proposal_id: proposalId }),
+    });
+  }
+  if (response.status === 404) {
+    throw new HttpError(
+      'Dev Team apply endpoint is unavailable in this environment.',
+      response.status,
+      await readErrorDetail(response)
+    );
+  }
   if (response.status === 401 || response.status === 403) {
     throw new HttpError('Dev Team approvals require elevated access.', response.status, await readErrorDetail(response));
   }
@@ -406,64 +469,55 @@ export function buildStreamUrl(params?: {
   embeddingModel?: string;
   filters?: Record<string, string>;
 }): string {
-  const base = BASE || (typeof window !== 'undefined' ? window.location.origin : '');
-  if (!base) {
-    const search = new URLSearchParams();
-    if (params?.mode) {
-      search.set('mode', params.mode);
-    }
-    if (params?.provider) {
-      search.set('provider', params.provider);
-    }
-    if (params?.model) {
-      search.set('model', params.model);
-    }
-    if (params?.embeddingProvider) {
-      search.set('embedding_provider', params.embeddingProvider);
-    }
-    if (params?.embeddingModel) {
-      search.set('embedding_model', params.embeddingModel);
-    }
-    if (params?.filters) {
-      Object.entries(params.filters).forEach(([key, value]) => {
-        if (value) {
-          search.set(`filters[${key}]`, value);
-        }
-      });
-    }
-    const suffix = search.toString();
-    return suffix ? `/query/stream?${suffix}` : '/query/stream';
-  }
-  const url = new URL(base);
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-  url.pathname = '/query/stream';
+  const search = new URLSearchParams();
   if (params?.mode) {
-    url.searchParams.set('mode', params.mode);
+    search.set('mode', params.mode);
   }
   if (params?.provider) {
-    url.searchParams.set('provider', params.provider);
+    search.set('provider', params.provider);
   }
   if (params?.model) {
-    url.searchParams.set('model', params.model);
+    search.set('model', params.model);
   }
   if (params?.embeddingProvider) {
-    url.searchParams.set('embedding_provider', params.embeddingProvider);
+    search.set('embedding_provider', params.embeddingProvider);
   }
   if (params?.embeddingModel) {
-    url.searchParams.set('embedding_model', params.embeddingModel);
+    search.set('embedding_model', params.embeddingModel);
   }
   if (params?.filters) {
     Object.entries(params.filters).forEach(([key, value]) => {
       if (value) {
-        url.searchParams.set(`filters[${key}]`, value);
+        search.set(`filters[${key}]`, value);
       }
     });
   }
+
+  if (isAbsoluteBase(BASE)) {
+    const url = new URL(BASE);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    url.pathname = '/query/stream';
+    url.search = search.toString();
+    return url.toString();
+  }
+
+  if (typeof window === 'undefined') {
+    const suffix = search.toString();
+    return suffix ? `${withBase('/query/stream')}?${suffix}` : withBase('/query/stream');
+  }
+
+  const url = new URL(window.location.origin);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  url.pathname = withBase('/query/stream');
+  url.search = search.toString();
   return url.toString();
 }
 
 export async function fetchScenarioMetadata(): Promise<ScenarioListResponse> {
   const response = await fetch(withBase('/scenarios'));
+  if (response.status === 404) {
+    return { scenarios: [] };
+  }
   if (!response.ok) {
     throw new Error(`Failed to load scenarios (${response.status})`);
   }
@@ -635,4 +689,12 @@ export async function fetchVoiceSession(sessionId: string): Promise<VoiceSession
     throw new Error(`Failed to load voice session (${response.status})`);
   }
   return (await response.json()) as VoiceSession;
+}
+
+export async function fetchProviderHealth(): Promise<ProviderHealthResponse> {
+  const response = await fetch(withBase('/providers/health'));
+  if (!response.ok) {
+    throw new Error(`Failed to load provider health (${response.status})`);
+  }
+  return (await response.json()) as ProviderHealthResponse;
 }

@@ -79,23 +79,6 @@ const PANEL_ENDPOINTS: Record<PanelKey, string> = {
   strategy: '/strategic_recommendations',
 };
 
-const DEFAULT_INDEX: Record<PanelKey, IndexResponse> = {
-  research: {
-    answer:
-      'Offline demo: Recent authority highlights include persuasive holdings on tracing community assets and equitable remedies in contested dissolution matters.',
-    citations: [{ label: 'Demo citation: Family Code §2550', source: 'demo' }],
-  },
-  theory: {
-    answer:
-      'Offline demo: Theory stack includes fiduciary breach, constructive trust, and accounting relief tied to undisclosed transfers.',
-    citations: [{ label: 'Demo citation: In re Marriage of Feldman', source: 'demo' }],
-  },
-  strategy: {
-    answer:
-      'Offline demo: Strategy recommends early motion in limine, targeted subpoenas, and sequencing witnesses to control narrative pacing.',
-    citations: [{ label: 'Demo citation: Local Rule 3.110', source: 'demo' }],
-  },
-};
 
 const SIGNAL_STACK: Record<PanelKey, string[]> = {
   research: [
@@ -389,20 +372,19 @@ export default function ResearchStrategyHubPage() {
         ),
       });
     } catch (err: any) {
-      const fallback = DEFAULT_INDEX[panel];
       updatePanel(panel, {
         loading: false,
-        error: err?.message ?? 'Index query failed; showing offline demo.',
-        indexAnswer: fallback.answer,
-        indexCitations: fallback.citations,
-        indexMeta: fallback.meta || {},
+        error: err?.message ?? 'Index query failed.',
+        indexAnswer: null,
+        indexCitations: [],
+        indexMeta: null,
         argumentMap: deriveArgumentMap(
           panel,
           panels[panel].swarmAnswer,
           panels[panel].swarmNotes,
           panels[panel].swarmCitations,
-          fallback.answer,
-          fallback.citations
+          null,
+          []
         ),
       });
     }

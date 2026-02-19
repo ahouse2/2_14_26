@@ -9,6 +9,9 @@ import {
   fetchGraphNeighbors,
   fetchGraphOverview,
   GraphFact,
+  GraphAutomationRunRecord,
+  runGraphAutomation,
+  listGraphAutomationRuns,
   searchGraphNodes,
   queryGraph,
   listGraphSnapshots,
@@ -38,13 +41,13 @@ interface SceneNode {
 }
 
 const CLUSTER_COLORS: Record<string, string> = {
-  document: '#ffd65a',
-  entity: '#18cafe',
-  person: '#8f6bff',
-  organization: '#f96f6f',
-  contract: '#62ffda',
-  event: '#f5a35c',
-  timeline: '#5bd6ff',
+  document: '#f4f4f4',
+  entity: '#d8d8d8',
+  person: '#cfcfcf',
+  organization: '#c4c4c4',
+  contract: '#bbbbbb',
+  event: '#b0b0b0',
+  timeline: '#a6a6a6',
 };
 
 const QUERY_TEMPLATES = [
@@ -139,6 +142,14 @@ export function GraphExplorerPanel() {
   const [queryLoading, setQueryLoading] = useState(false);
   const [queryError, setQueryError] = useState<string | null>(null);
   const [facts, setFacts] = useState<GraphFact[]>([]);
+  const [automationFocus, setAutomationFocus] = useState(
+    'Find contradiction clusters, evidence gaps, and witness-timeline conflicts.'
+  );
+  const [automationRunning, setAutomationRunning] = useState(false);
+  const [automationError, setAutomationError] = useState<string | null>(null);
+  const [automationSummary, setAutomationSummary] = useState<string | null>(null);
+  const [automationRunId, setAutomationRunId] = useState<string | null>(null);
+  const [automationRuns, setAutomationRuns] = useState<GraphAutomationRunRecord[]>([]);
   const [snapshots, setSnapshots] = useState<Array<{ snapshot_id: string; created_at: string; node_count: number; edge_count: number }>>([]);
   const [baselineSnapshot, setBaselineSnapshot] = useState('');
   const [candidateSnapshot, setCandidateSnapshot] = useState('');
@@ -195,6 +206,19 @@ export function GraphExplorerPanel() {
       setLoading(false);
     }
   }, [caseId]);
+
+  const refreshAutomationRuns = useCallback(async () => {
+    try {
+      const response = await listGraphAutomationRuns({ caseId, limit: 10 });
+      setAutomationRuns(response.runs ?? []);
+    } catch {
+      setAutomationRuns([]);
+    }
+  }, [caseId]);
+
+  useEffect(() => {
+    void refreshAutomationRuns();
+  }, [refreshAutomationRuns]);
 
   const loadNeighbors = useCallback(
     async (nodeId: string) => {
@@ -310,7 +334,7 @@ export function GraphExplorerPanel() {
     const scene = graphData.nodes.map((node) => {
       const cluster = normalizeCluster(node);
       const degree = degreeMap.get(node.id) ?? 0;
-      const color = CLUSTER_COLORS[cluster] ?? '#18cafe';
+      const color = CLUSTER_COLORS[cluster] ?? '#d6d6d6';
       const position = positions[node.id] ?? { x: 0, y: 0, z: 0 };
       return {
         id: node.id,
@@ -378,6 +402,34 @@ export function GraphExplorerPanel() {
 
   const handleUseTemplate = (template: string) => {
     setQueryText(template);
+  };
+
+  const handleRunAutomation = async () => {
+    setAutomationRunning(true);
+    setAutomationError(null);
+    setAutomationSummary(null);
+    try {
+      const response = await runGraphAutomation({
+        caseId,
+        focusQuery: automationFocus.trim(),
+        refineIterations: density === 'high' ? 4 : density === 'medium' ? 3 : 2,
+        runPipeline: true,
+      });
+      const communityCount = Array.isArray((response.community_summary as { communities?: unknown[] })?.communities)
+        ? ((response.community_summary as { communities?: unknown[] }).communities?.length ?? 0)
+        : 0;
+      const timelineCount = Number((response.timeline_preview as { event_count?: number })?.event_count ?? 0);
+      const workflowRunId = String((response.workflow_run as { run_id?: string } | undefined)?.run_id ?? '');
+      setAutomationRunId(workflowRunId || null);
+      setAutomationSummary(
+        `Automation completed: ${communityCount} community clusters, ${timelineCount} timeline events, ${response.executed_queries.length} cypher run(s).`
+      );
+      await Promise.all([loadOverview(), refreshAutomationRuns()]);
+    } catch (err) {
+      setAutomationError((err as Error).message || 'Automation run failed.');
+    } finally {
+      setAutomationRunning(false);
+    }
   };
 
   const handleSnapshot = async () => {
@@ -564,6 +616,39 @@ export function GraphExplorerPanel() {
               <ul className="graph-query-citations">
                 {queryCitations.slice(0, 6).map((citation) => (
                   <li key={citation}>{citation}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="graph-query-builder">
+            <label htmlFor="graph-automation-focus">Automation Pipeline</label>
+            <div className="graph-query-row">
+              <input
+                id="graph-automation-focus"
+                type="text"
+                value={automationFocus}
+                onChange={(event) => setAutomationFocus(event.target.value)}
+                placeholder="Describe the analysis objective..."
+              />
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => void handleRunAutomation()}
+                disabled={automationRunning}
+              >
+                {automationRunning ? 'Running...' : 'Auto Run'}
+              </button>
+            </div>
+            {automationSummary && <p className="graph-query-summary">{automationSummary}</p>}
+            {automationRunId && <p className="graph-query-confidence">Workflow run: {automationRunId}</p>}
+            {automationError && <p className="graph-query-error">{automationError}</p>}
+            {automationRuns.length > 0 && (
+              <ul className="graph-query-citations">
+                {automationRuns.slice(0, 4).map((run) => (
+                  <li key={run.run_id}>
+                    {run.run_id} • {new Date(run.created_at).toLocaleString()}
+                  </li>
                 ))}
               </ul>
             )}

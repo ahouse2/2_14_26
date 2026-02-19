@@ -1,8 +1,8 @@
-import { API_BASE_URL } from '@/config';
+import { withApiBase } from '@/utils/apiBase';
 
 // Lightweight API client that prefixes all paths with the configured API base URL.
 export async function fetchFromApi(path: string, init?: RequestInit) {
-  const url = new URL(path, API_BASE_URL).toString();
+  const url = withApiBase(path);
   return fetch(url, init);
 }
 

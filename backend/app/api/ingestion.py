@@ -68,7 +68,7 @@ async def start_folder_upload(
     principal: Principal = Depends(authorize_ingest_enqueue),
     service: UploadService = Depends(get_upload_service),
 ) -> FolderUploadStartResponse:
-    return service.start_folder_upload(request.folder_name, request.doc_type)
+    return service.start_folder_upload(request.folder_name, request.doc_type, request.case_id)
 
 
 @router.post(

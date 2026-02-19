@@ -155,6 +155,10 @@ class SettingsService:
             "lacs": bool(_normalise_secret(credentials_state.get("lacs_api_key"))),
             "caselaw": bool(_normalise_secret(credentials_state.get("caselaw_api_key"))),
             "research_browser": bool(_normalise_secret(credentials_state.get("research_browser_api_key"))),
+            "youcom": bool(
+                _normalise_secret(credentials_state.get("youcom_api_key"))
+                or _normalise_secret(self._runtime_settings.youcom_api_key)
+            ),
         }
 
         theme = appearance_state.get("theme") or "system"
@@ -205,6 +209,14 @@ class SettingsService:
             defaults = providers.setdefault("defaults", {})
             api_base_urls = self._compose_api_base_urls(providers.get("api_base_urls", {}))
             for raw_key, model_id in update.defaults.items():
+                if raw_key in {"ingestion_llm", "ingestion_embedding"}:
+                    if model_id:
+                        self._ensure_model_exists(model_id, api_base_urls=api_base_urls)
+                        defaults[raw_key] = model_id
+                    else:
+                        defaults.pop(raw_key, None)
+                    continue
+
                 capability = self._normalise_capability(raw_key)
                 if model_id:
                     self._ensure_model_exists(model_id, api_base_urls=api_base_urls)
@@ -292,6 +304,8 @@ class SettingsService:
 
         if "research_browser_api_key" in update.model_fields_set:
             credentials["research_browser_api_key"] = _normalise_secret(update.research_browser_api_key)
+        if "youcom_api_key" in update.model_fields_set:
+            credentials["youcom_api_key"] = _normalise_secret(update.youcom_api_key)
 
     def _apply_appearance_update(self, state: Dict[str, Any], update: AppearanceSettingsUpdate) -> None:
         appearance = state.setdefault("appearance", {})
@@ -306,6 +320,8 @@ class SettingsService:
             "chat": stored.get("chat") or self._runtime_settings.default_chat_model,
             "embeddings": stored.get("embeddings") or self._runtime_settings.default_embedding_model,
             "vision": stored.get("vision") or self._runtime_settings.default_vision_model,
+            "ingestion_llm": stored.get("ingestion_llm") or self._runtime_settings.default_ingestion_llm_model,
+            "ingestion_embedding": stored.get("ingestion_embedding") or self._runtime_settings.default_ingestion_embedding_model,
         }
         for key, value in stored.items():
             if key not in defaults and value:

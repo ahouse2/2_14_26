@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
+import secrets
 from typing import Any, Dict
 
 from ..utils.storage import (
@@ -49,7 +50,7 @@ class SettingsStore:
 
         if not self._key_path:
             raise SettingsStoreError("Manifest encryption key path is not configured")
-        key = load_manifest_key(self._key_path)
+        key = self._load_or_create_key()
         envelope = encrypt_manifest(
             payload,
             key,
@@ -59,3 +60,14 @@ class SettingsStore:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         atomic_write_json(self._path, envelope)
 
+    def _load_or_create_key(self) -> bytes:
+        assert self._key_path is not None
+        try:
+            return load_manifest_key(self._key_path)
+        except ManifestEncryptionError:
+            if self._key_path.exists():
+                raise
+            self._key_path.parent.mkdir(parents=True, exist_ok=True)
+            key = secrets.token_bytes(32)
+            self._key_path.write_bytes(key)
+            return key

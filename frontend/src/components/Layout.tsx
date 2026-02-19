@@ -1,9 +1,9 @@
 import { Link, useLocation } from 'react-router-dom';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { SettingsPanel } from '@/components/SettingsPanel';
 import { ActiveCaseRail } from '@/components/ActiveCaseRail';
 import { CommandPalette } from '@/components/CommandPalette';
+import { PolygonTrailField } from '@/components/PolygonTrailField';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -13,38 +13,121 @@ export function Layout({ children }: LayoutProps) {
   const location = useLocation();
 
   const isActive = (path: string) => location.pathname === path;
-  const navItems = [
-    { to: '/dashboard', icon: 'fa-solid fa-house', label: 'Core', longLabel: 'Dashboard' },
-    { to: '/graph', icon: 'fa-solid fa-diagram-project', label: 'Graph', longLabel: 'Graph Explorer' },
-    { to: '/live-chat', icon: 'fa-solid fa-comments', label: 'Intel', longLabel: 'Live Co-Counsel Chat' },
-    { to: '/timeline', icon: 'fa-solid fa-timeline', label: 'History', longLabel: 'Timeline Builder' },
-    { to: '/upload', icon: 'fa-solid fa-cloud-arrow-up', label: 'Docs', longLabel: 'Upload Evidence' },
-    { to: '/trial-prep', icon: 'fa-solid fa-scale-balanced', label: 'Trial', longLabel: 'Trial Prep Panels' },
-    { to: '/research-strategy', icon: 'fa-solid fa-book-open', label: 'Strategy', longLabel: 'Research & Strategy' },
-    { to: '/in-court-presentation', icon: 'fa-solid fa-landmark', label: 'Court', longLabel: 'Presentation Studio' },
-    { to: '/forensics/exampleCase/opposition_documents/exampleDoc', icon: 'fa-solid fa-magnifying-glass-chart', label: 'Forensics', longLabel: 'Forensics Report' },
-    { to: '/centcom', icon: 'fa-solid fa-tower-observation', label: 'CENTCOM', longLabel: 'CENTCOM' },
-    { to: '/workflow', icon: 'fa-solid fa-diagram-predecessor', label: 'Ops', longLabel: 'Case Workflow' },
-    { to: '/parity-ops', icon: 'fa-solid fa-list-check', label: 'Parity', longLabel: 'Parity Ops' },
-    { to: '/trial-university', icon: 'fa-solid fa-graduation-cap', label: 'Trial U', longLabel: 'Trial University' },
-    { to: '/mock-trial', icon: 'fa-solid fa-gavel', label: 'Arena', longLabel: 'Mock Trial Arena' },
-    { to: '/design-system', icon: 'fa-solid fa-palette', label: 'Theme', longLabel: 'Design System' },
-    { to: '/dev-team', icon: 'fa-solid fa-users-gear', label: 'Dev', longLabel: 'Dev Team' },
-  ] as const;
-  const commandActions = navItems.map((item) => ({
-    id: item.to,
-    label: item.longLabel,
-    description: `Open ${item.label} station`,
-    route: item.to,
-  }));
+
+  const navGroups = [
+    {
+      id: 'dashboard',
+      icon: 'fa-solid fa-gauge-high',
+      label: 'Home',
+      longLabel: 'Dashboard',
+      to: '/dashboard',
+      children: [
+        { to: '/swarm', label: 'Swarm View', longLabel: 'Swarm World View' },
+      ],
+    },
+    {
+      id: 'cases',
+      icon: 'fa-solid fa-briefcase',
+      label: 'Cases',
+      longLabel: 'Case Management',
+      to: '/upload',
+      children: [
+        { to: '/upload', label: 'Upload Evidence', longLabel: 'Upload Evidence' },
+        { to: '/workflow', label: 'Case Workflow', longLabel: 'Case Workflow' },
+        { to: '/parity-ops', label: 'Parity Ops', longLabel: 'Parity Ops' },
+      ],
+    },
+    {
+      id: 'analysis',
+      icon: 'fa-solid fa-magnifying-glass-chart',
+      label: 'Analysis',
+      longLabel: 'Analysis Tools',
+      to: '/graph',
+      children: [
+        { to: '/graph', label: 'Graph Explorer', longLabel: 'Graph Explorer' },
+        { to: '/timeline', label: 'Timeline', longLabel: 'Timeline Builder' },
+        { to: '/forensics/exampleCase/opposition_documents/exampleDoc', label: 'Forensics', longLabel: 'Forensics Report' },
+        { to: '/live-chat', label: 'Co-Counsel Chat', longLabel: 'Live Co-Counsel Chat' },
+      ],
+    },
+    {
+      id: 'strategy',
+      icon: 'fa-solid fa-chess',
+      label: 'Strategy',
+      longLabel: 'Strategy & Planning',
+      to: '/centcom',
+      children: [
+        { to: '/centcom', label: 'CENTCOM', longLabel: 'CENTCOM War Room' },
+        { to: '/research-strategy', label: 'Research', longLabel: 'Research & Strategy' },
+        { to: '/trial-prep', label: 'Trial Prep', longLabel: 'Trial Prep' },
+        { to: '/mock-trial', label: 'Mock Trial', longLabel: 'Mock Trial Arena' },
+        { to: '/trial-university', label: 'Trial University', longLabel: 'Trial University' },
+      ],
+    },
+    {
+      id: 'courtroom',
+      icon: 'fa-solid fa-gavel',
+      label: 'Court',
+      longLabel: 'Courtroom Tools',
+      to: '/in-court-presentation',
+      children: [
+        { to: '/in-court-presentation', label: 'Presentations', longLabel: 'Presentation Studio' },
+        { to: '/drafting', label: 'Drafting', longLabel: 'Document Drafting' },
+        { to: '/service-of-process', label: 'Service', longLabel: 'Service of Process' },
+      ],
+    },
+    {
+      id: 'dev',
+      icon: 'fa-solid fa-users-gear',
+      label: 'Dev',
+      longLabel: 'Development',
+      to: '/dev-team',
+      children: [
+        { to: '/dev-team', label: 'Dev Team', longLabel: 'Dev Team' },
+        { to: '/design-system', label: 'Design System', longLabel: 'Design System' },
+      ],
+    },
+  ];
+
+  // Flatten for command palette
+  const commandActions = navGroups.flatMap((group) => {
+    const groupActions = [
+      { id: group.to, label: group.longLabel, description: `Open ${group.label}`, route: group.to },
+    ];
+    group.children.forEach((child) => {
+      if (child.to !== group.to) {
+        groupActions.push({
+          id: child.to,
+          label: child.longLabel,
+          description: `Open ${child.label}`,
+          route: child.to,
+        });
+      }
+    });
+    return groupActions;
+  });
+
+  // Check if any child is active
+  const isGroupActive = (group: typeof navGroups[number]) => {
+    if (group.to === '/dashboard') {
+      return isActive('/dashboard') || isActive('/');
+    }
+    if (isActive(group.to)) return true;
+    return group.children.some((child) =>
+      child.to.startsWith('/forensics/')
+        ? location.pathname.startsWith('/forensics')
+        : isActive(child.to)
+    );
+  };
 
   return (
-    <div className="cinematic-app">
+    <div className="cinematic-app apex-theme">
       <div className="cinematic-backdrop" />
+      <PolygonTrailField />
       <header className="cinematic-header">
         <div className="header-brand">
           <div className="brand-emblem">
-            <i className="fa-solid fa-gavel" />
+            <span className="brand-emblem-core" />
           </div>
           <div>
             <p className="eyebrow">System Core v4.0</p>
@@ -52,6 +135,16 @@ export function Layout({ children }: LayoutProps) {
           </div>
         </div>
         <div className="header-actions">
+          <div className="apex-connection-pill">
+            <div>
+              <p>CONNECTION</p>
+              <strong>ENCRYPTED_RSA_512</strong>
+            </div>
+            <div className="apex-connection-live">
+              <span className="dot" />
+              <b>LIVE_FEED</b>
+            </div>
+          </div>
           <button
             type="button"
             className="btn-cinematic header-command-trigger"
@@ -61,34 +154,58 @@ export function Layout({ children }: LayoutProps) {
             <kbd>Ctrl/⌘ K</kbd>
           </button>
           <ThemeToggle />
-          <SettingsPanel />
+          <Link to="/settings" className="btn-cinematic header-command-trigger" aria-label="Settings">
+            <i className="fa-solid fa-gear" /> Settings
+          </Link>
         </div>
       </header>
 
       <div className="cinematic-body">
         <nav className="cinematic-nav">
           <ul>
-            {navItems.map((item) => (
-              <li key={item.to}>
+            {navGroups.map((group) => (
+              <li key={group.id} className={`nav-group ${isGroupActive(group) ? 'is-active' : ''}`}>
                 <Link
-                  to={item.to}
-                  aria-label={item.longLabel}
-                  title={item.longLabel}
-                  className={
-                    item.to === '/dashboard'
-                      ? (isActive('/dashboard') || isActive('/') ? 'active' : '')
-                      : item.to.startsWith('/forensics/')
-                        ? (location.pathname.startsWith('/forensics') ? 'active' : '')
-                        : (isActive(item.to) ? 'active' : '')
-                  }
+                  to={group.to}
+                  aria-label={group.longLabel}
+                  title={group.longLabel}
+                  className={isGroupActive(group) ? 'active' : ''}
                 >
-                  <i className={item.icon} />
-                  <span className="nav-label">{item.label}</span>
+                  <i className={group.icon} />
+                  <span className="nav-label">{group.label}</span>
                   <span className="tab-glow" />
                 </Link>
+                {group.children.length > 0 && (
+                  <ul className="nav-flyout">
+                    {group.children.map((child) => (
+                      <li key={child.to}>
+                        <Link
+                          to={child.to}
+                          className={
+                            child.to.startsWith('/forensics/')
+                              ? (location.pathname.startsWith('/forensics') ? 'active' : '')
+                              : (isActive(child.to) ? 'active' : '')
+                          }
+                        >
+                          {child.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>
+          <div className="nav-settings-divider" />
+          <Link
+            to="/settings"
+            className={`nav-settings-link ${isActive('/settings') ? 'active' : ''}`}
+            aria-label="Settings"
+            title="Settings"
+          >
+            <i className="fa-solid fa-gear" />
+            <span className="nav-label">Settings</span>
+          </Link>
         </nav>
 
         <main className="cinematic-main">
@@ -98,10 +215,20 @@ export function Layout({ children }: LayoutProps) {
       </div>
 
       <footer className="cinematic-footer">
-        <p>
-          Co-Counsel AI &copy; 2026 | Powered by{' '}
-          <kbd>Gemini, Swarms, LlamaIndex</kbd>
-        </p>
+        <div className="cinematic-footer__left">
+          <span>
+            <i className="fa-solid fa-square" />
+            Operational Status: Optimized
+          </span>
+          <span>
+            <i className="fa-solid fa-shield-halved" />
+            Secure Link // AES_512_X
+          </span>
+        </div>
+        <div className="cinematic-footer__right">
+          <span>Network Latency: 4MS</span>
+          <span>Apex Technology Infrastructure &copy; 2024</span>
+        </div>
       </footer>
       <OfflineIndicator />
       <CommandPalette actions={commandActions} />

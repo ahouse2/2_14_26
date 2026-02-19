@@ -44,7 +44,9 @@ This repository is tuned for operational use first: one-command Docker startup, 
 
 Primary references:
 - `docs/QUICKSTART.md`
+- `docs/QUICKSTART.md`
 - `docs/SETUP_AND_START.md`
+- `docs/SUPABASE_SETUP.md`
 
 ## Local Python Setup (When Needed)
 
