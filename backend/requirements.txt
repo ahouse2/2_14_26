@@ -31,7 +31,7 @@ llama-index-llms-openai
 # ── Voice / Audio ───────────────────────────────────────
 coqui-tts==0.27.5
 faster-whisper==1.2.1
-soundfile==0.12.1
+soundfile==0.13.1
 
 # ── Databases & Vectors ────────────────────────────────
 neo4j==5.23.1
