@@ -69,7 +69,7 @@
     "three": "0.154.0",
     "uuid": "^9.0.1",
     "vis-network": "^9.1.9",
-    "wawa-lipsync": "^0.0.1"
+    "wawa-lipsync": "^0.0.2"
   },
   "devDependencies": {
     "@playwright/test": "^1.44.0",
